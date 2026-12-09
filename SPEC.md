@@ -110,12 +110,12 @@ El proyecto tiene un doble objetivo: cumplir el Trabajo Práctico Integrador de 
 | RN-11 | La compra sin cuenta exige como mínimo el email. El comprador registrado usa el email de su cuenta. Los datos de envío se incorporan cuando se implementen los envíos (RN-16). | Cliente + equipo |
 | RN-12 | Toda venta registra canal, monto cobrado y medio de pago. | Equipo |
 | RN-13 | No hay mínimo ni máximo de unidades ni de monto por compra. | Equipo |
-| RN-14 | Si una transferencia se confirma cuando la reserva ya venció, la venta no se confirma sola: pasa a *A verificar* y el administrador recibe un aviso. Se aplica lo mismo a un pago de Mercado Pago aprobado con la reserva vencida. | Cliente (transferencia) y equipo (Mercado Pago). **[?]** cómo se resuelve |
+| RN-14 | Si una transferencia se confirma cuando la reserva ya venció, la venta no se confirma sola: pasa a *A verificar* y el administrador recibe un aviso. Se aplica lo mismo a un pago de Mercado Pago aprobado con la reserva vencida, y a cualquier pago que llegue con la venta *Vencida* o *Cancelada* (por ejemplo, un pago que se acredita después de que el comprador canceló). | Cliente (transferencia) y equipo (Mercado Pago). **[?]** cómo se resuelve |
 | ~~RN-15~~ | ~~Solo reciben promociones por mail quienes las aceptaron.~~ | Descartada junto con HU-22 |
 | RN-16 | Los envíos se implementan en una etapa posterior. En v1 la entrega se acuerda con el vendedor: el sistema no pide datos de envío, no calcula costos ni se integra con el correo. | Cliente |
 | RN-17 | Las categorías son una lista fija: tops, bodys, remeras, buzos, camperas, jeans, pantalones, polleras, shorts, vestidos, conjuntos, abanicos y accesorios. Cada producto tiene una sola categoría. | Equipo |
 | RN-18 | Medios de pago por canal. **Online:** Mercado Pago o transferencia. **Local:** efectivo, transferencia o Mercado Pago. En el local el cobro ocurre fuera del sistema, que solo registra el medio usado. | Cliente + equipo. **[?]** confirmar con el cliente cómo cobra con Mercado Pago en el local (§12) |
-| RN-19 | La venta online pasa por: *Pendiente de pago → Pagada → Entregada al correo → Entregada*. Los estados son visibles para el comprador. Los pasos posteriores al pago los actualiza el administrador a mano. Otros finales: *Cancelada*, *Vencida* y *A verificar*. | Cliente + equipo |
+| RN-19 | La venta online pasa por: *Pendiente de pago → Pagada → Entregada al correo → Entregada*. Los estados son visibles para el comprador. Los pasos posteriores al pago los actualiza el administrador a mano. Otros estados: *Cancelada* (el comprador cancela sin pago, o Mercado Pago rechaza el pago) y *Vencida* (vence la reserva sin pago), que pasan a *A verificar* si después llega un pago (RN-14); y *A verificar*, que se resuelve a mano. | Cliente + equipo |
 | RN-20 | El comprador solo puede cancelar una compra pendiente de pago. Después del pago, cualquier cambio se gestiona por mail o teléfono. | Cliente |
 | RN-21 | El sistema no gestiona cambios, devoluciones, saldo a favor ni reclamos. La política de cambios y devoluciones del cliente y los datos de contacto se publican como página informativa. | Cliente + equipo. **[?]** datos de contacto |
 | RN-22 | En la venta online el precio lo calcula el servidor al comprar y el comprador no puede modificarlo. En la venta del local el sistema sugiere el monto con la promoción vigente para el medio de pago, y el administrador registra el monto efectivamente cobrado. | Equipo |
@@ -126,11 +126,13 @@ El proyecto tiene un doble objetivo: cumplir el Trabajo Práctico Integrador de 
 
 ## 7. Estados de la venta online
 
-![Estados de la venta online: Comprar lleva a Pendiente de pago (con la reserva de stock activa). Desde ahí, el pago aprobado o la transferencia confirmada lleva a Pagada; el comprador puede cancelar (Cancelada); o vence la reserva sin pago (Vencida). Si se confirma un pago tarde, Vencida pasa a A verificar. Pagada pasa a Entregada al correo cuando el administrador despacha, y después a Entregada.](docs/diagrams/estados.png)
+![Estados de la venta online: Comprar lleva a Pendiente de pago (con la reserva de stock activa). Desde ahí, el pago aprobado o la transferencia confirmada lleva a Pagada; el comprador cancela o Mercado Pago rechaza el pago (Cancelada); o vence la reserva sin pago (Vencida). Si el pago queda registrado pero Inventario responde que la reserva venció, Pendiente pasa a A verificar; si llega un pago con la venta Vencida o Cancelada, también pasa a A verificar. Pagada pasa a Entregada al correo cuando el administrador despacha, y después a Entregada.](docs/diagrams/estados.png)
 
 Fuente editable: [`docs/diagrams/estados.drawio`](docs/diagrams/estados.drawio).
 
 - El vencimiento depende del medio de pago: 20 minutos con Mercado Pago y 48 horas con transferencia (RN-08, RN-09).
+- Pagada exige dos cosas: el pago aprobado (o la transferencia confirmada) y que Inventario confirme la reserva. Hasta entonces la venta sigue *Pendiente de pago*.
+- *Cancelada* y *Vencida* no son del todo finales: un pago que llega tarde las pasa a *A verificar* (RN-14).
 - La resolución de una venta *A verificar* es manual. **[?]** cómo se resuelve (reintegro o reasignación).
 - "Pedido listo" no es un estado aparte: se informa junto con el despacho (HU-20).
 - Las ventas del local se registran directamente y no tienen estados.
