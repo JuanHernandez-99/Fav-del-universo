@@ -7,7 +7,7 @@
         <mxCell id="t1" value="FAV · Tienda Online — estados de la venta online" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=26;fontColor=#0B2E4F;fontFamily=Helvetica;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="20" y="15" width="1100" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="t2" value="Ciclo de vida de una compra online. Las ventas del local se registran directamente y no tienen estados." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=14;fontColor=#5A6B7F;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="t2" value="Ciclo de vida de una compra online. Los pedidos de grupos externos siguen el mismo circuito, pagando por transferencia. Las ventas del local quedan REGISTRADA, sin circuito de estados." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=14;fontColor=#5A6B7F;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="20" y="52" width="1200" height="22" as="geometry" />
         </mxCell>
         <mxCell id="ini" value="" style="ellipse;html=1;fillColor=#222222;strokeColor=#222222;" vertex="1" parent="1">
@@ -25,7 +25,7 @@
         <mxCell id="ent" value="&lt;b style='font-size:14px'&gt;Entregada&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;Estado final&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#08427B;strokeColor=#08427B;fontColor=#FFFFFF;verticalAlign=middle;spacing=8;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="1360" y="115" width="180" height="90" as="geometry" />
         </mxCell>
-        <mxCell id="can" value="&lt;b style='font-size:14px'&gt;Cancelada&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;Estado final&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#8C8C8C;strokeColor=#7A7A7A;fontColor=#FFFFFF;verticalAlign=middle;spacing=8;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="can" value="&lt;b style='font-size:14px'&gt;Cancelada&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;Reserva liberada&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#8C8C8C;strokeColor=#7A7A7A;fontColor=#FFFFFF;verticalAlign=middle;spacing=8;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="200" y="330" width="150" height="90" as="geometry" />
         </mxCell>
         <mxCell id="ven" value="&lt;b style='font-size:14px'&gt;Vencida&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;Reserva liberada&lt;/span&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#8C8C8C;strokeColor=#7A7A7A;fontColor=#FFFFFF;verticalAlign=middle;spacing=8;fontFamily=Helvetica;" vertex="1" parent="1">
@@ -37,26 +37,42 @@
         <mxCell id="e1" value="Comprar&lt;br&gt;(se reserva el stock)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#3D4A5C;strokeWidth=1.4;fontColor=#222222;fontSize=11;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="ini" target="pen">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e2" value="pago aprobado o&lt;br&gt;transferencia confirmada" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#3D4A5C;strokeWidth=1.4;fontColor=#222222;fontSize=11;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="pen" target="pag">
+        <mxCell id="e2" value="pago aprobado o transferencia&lt;br&gt;confirmada, e Inventario&lt;br&gt;confirma la reserva" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#3D4A5C;strokeWidth=1.4;fontColor=#222222;fontSize=11;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="pen" target="pag">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e3" value="el administrador&lt;br&gt;despacha" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#3D4A5C;strokeWidth=1.4;fontColor=#222222;fontSize=11;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="pag" target="cor">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#3D4A5C;strokeWidth=1.4;fontColor=#222222;fontSize=11;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="cor" target="ent">
+        <mxCell id="e4" value="el administrador&lt;br&gt;marca entregada" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#3D4A5C;strokeWidth=1.4;fontColor=#222222;fontSize=11;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="cor" target="ent">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e5" value="el comprador cancela" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#3D4A5C;strokeWidth=1.4;fontColor=#222222;fontSize=11;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;exitX=0.15;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="pen" target="can">
+        <mxCell id="e5" value="el comprador cancela (sin pago)&lt;br&gt;o Mercado Pago rechaza el pago" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#3D4A5C;strokeWidth=1.4;fontColor=#222222;fontSize=11;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;exitX=0.15;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="pen" target="can">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e6" value="vence la reserva sin pago" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#3D4A5C;strokeWidth=1.4;fontColor=#222222;fontSize=11;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;exitX=0.85;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="pen" target="ven">
+        <mxCell id="e6" value="evento ReservaVencida,&lt;br&gt;sin pago registrado" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#3D4A5C;strokeWidth=1.4;fontColor=#222222;fontSize=11;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;exitX=0.85;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="pen" target="ven">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e7" value="se confirma&lt;br&gt;un pago tarde" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#3D4A5C;strokeWidth=1.4;fontColor=#222222;fontSize=11;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="ven" target="ave">
+        <mxCell id="e7" value="llega un pago aprobado o&lt;br&gt;se confirma una transferencia" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#3D4A5C;strokeWidth=1.4;fontColor=#222222;fontSize=11;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="ven" target="ave">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="n" value="&lt;b&gt;Vencimiento de la reserva:&lt;/b&gt; 20 minutos con Mercado Pago y 48 horas con transferencia (RN-08, RN-09).&lt;br&gt;&lt;b&gt;A verificar:&lt;/b&gt; la resolución es manual; cómo se resuelve (reintegro o reasignación) está pendiente con el cliente (RN-14).&lt;br&gt;&lt;b&gt;Pagada → Entregada al correo → Entregada:&lt;/b&gt; los pasos posteriores al pago los actualiza el administrador a mano (RN-19, HU-23)." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=11;fontColor=#444444;fontFamily=Helvetica;" vertex="1" parent="1">
-          <mxGeometry x="20" y="470" width="1500" height="70" as="geometry" />
+        <mxCell id="e8" value="pago registrado, pero la reserva ya venció&lt;br&gt;(Inventario responde RESERVA_VENCIDA)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#3D4A5C;strokeWidth=1.4;fontColor=#222222;fontSize=11;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;exitX=0.95;exitY=1;entryX=0.1;entryY=0;" edge="1" parent="1" source="pen" target="ave">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="515" y="232" />
+              <mxPoint x="740" y="232" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9" value="llega un pago aprobado o se confirma una transferencia" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#3D4A5C;strokeWidth=1.4;fontColor=#222222;fontSize=11;labelBackgroundColor=#FFFFFF;fontFamily=Helvetica;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" edge="1" parent="1" source="can" target="ave">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="275" y="455" />
+              <mxPoint x="820" y="455" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n" value="&lt;b&gt;Vencimiento de la reserva:&lt;/b&gt; 20 minutos con Mercado Pago y 48 horas con transferencia (RN-08, RN-09).&lt;br&gt;&lt;b&gt;Pago aprobado:&lt;/b&gt; la venta sigue en Pendiente de pago hasta que Inventario confirma la reserva; si ya venció, pasa a A verificar (RN-14).&lt;br&gt;&lt;b&gt;Cancelada y Vencida no son finales:&lt;/b&gt; si después llega un pago, la venta pasa a A verificar (RN-14).&lt;br&gt;&lt;b&gt;A verificar:&lt;/b&gt; la resolución es manual; cómo se resuelve (reintegro o reasignación) está pendiente con el cliente (RN-14).&lt;br&gt;&lt;b&gt;Pagada → Entregada al correo → Entregada:&lt;/b&gt; los pasos posteriores al pago los actualiza el administrador a mano (RN-19, HU-23)." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=11;fontColor=#444444;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="20" y="490" width="1500" height="100" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
