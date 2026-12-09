@@ -8,6 +8,8 @@
 | **Relacionadas** | [ADR-001](ADR-001-limites-de-los-servicios.md) (límites de los servicios), [ADR-003](ADR-003-persistencia.md) (persistencia), [ADR-005](ADR-005-comunicacion.md) (comunicación y reserva) |
 | **Contrato** | [`contracts/README.md`](../contracts/README.md), [`catalogo-pedidos-v1.openapi.yaml`](../contracts/catalogo-pedidos-v1.openapi.yaml) |
 
+> **Actualización 09/12/2026:** los datos para transferir quedan definidos como los del contrato (alias `FAV.ALIAS`, titular `Cielo Stellantis`), provisorios hasta que el cliente dé los reales. Ventas los responde por defecto; se cambian con `TRANSFERENCIA_ALIAS` y `TRANSFERENCIA_TITULAR`.
+
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido, sin confirmar.
 
 > **Actualización 08/11/2026 (contrato 1.1.0):** el equipo confirmó que, por la consigna, el grupo del gimnasio también consume a FAV: el catálogo y la disponibilidad. Se suma `GET /v1/disponibilidad`, un cambio compatible. Inventario la responde, por lo que Catálogo sigue sin depender de Inventario y `GET /v1/productos` sigue sin informar stock. El gimnasio tiene su propia clave (`CAPACIDAD_API_KEY_GIMNASIO`), con el mismo límite de uso, y no puede hacer pedidos. Devuelve el stock **online**, el mismo que aparta un pedido; las reposiciones al gimnasio salen del físico. **[?]** Falta confirmar con el grupo del gimnasio que es lo que necesitan. Como la tienda usa la misma ruta interna de Inventario, esta operación se apaga en el gateway con `CAPACIDAD_PUBLICA_ACTIVA=false`.
@@ -121,7 +123,7 @@ Además, FAV es un sistema para un cliente real. La capacidad existe por la mate
 
 ## Pendientes
 
-- **Datos para transferir** (alias o CBU y titular): los define el cliente. **[?]**
+- **Datos para transferir** (alias o CBU y titular): resuelto el 09/12/2026 con los del contrato, provisorios (ver la actualización al principio).
 - **Respuesta del grupo de proveedores** sobre el contrato. Si piden cambios antes de que exista el servicio, se ajusta la v1.
 
 ## Validación prevista

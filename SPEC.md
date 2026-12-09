@@ -225,7 +225,7 @@ Fuente editable: [`docs/diagrams/estados.drawio`](docs/diagrams/estados.drawio).
 9. Dado que Inventario no responde, cuando aprieta "Comprar", entonces ve un error claro y no queda ninguna venta a medias.
 
 **HU-12 · Comprar con transferencia.** Como comprador quiero pagar por transferencia y que me aparten la prenda mientras pago. *(RN-09, RN-18 · CU-02)*
-1. Cuando elige transferencia, entonces la reserva dura hasta 48 horas, la venta queda en *Pendiente de pago* y ve los datos para transferir. Faltan alias/cbu del cliente.
+1. Cuando elige transferencia, entonces la reserva dura hasta 48 horas, la venta queda en *Pendiente de pago* y ve los datos para transferir (alias `FAV.ALIAS`, titular `Cielo Stellantis`, provisorios hasta que el cliente dé los reales).
 2. Cuando pasan 48 horas sin confirmación, entonces la reserva se libera y la venta pasa a *Vencida*.
 3. Cuando se crea la venta, entonces el administrador recibe un mail de transferencia pendiente.
 
@@ -420,7 +420,7 @@ Solo un rechazo definitivo del gimnasio devuelve las unidades al stock físico. 
 | Cómo se resuelve una venta *A verificar* (reintegro o reasignación) | RN-14 |
 | Cómo cobra con Mercado Pago en el local (fuera del sistema o desde el sistema) | RN-18 |
 | Datos de contacto (mail y teléfono) | RN-21, HU-24 |
-| Datos para transferir (alias o CBU y titular) | HU-12, HU-26 |
+| Datos para transferir reales (hoy, provisorios: alias `FAV.ALIAS`, titular `Cielo Stellantis`) | HU-12, HU-26 |
 | Mínimo de 8 caracteres en las contraseñas | RN-26 |
 | Avisarle que el filtro de poco stock no entra en v1 y que se reemplaza por la vista de stock por producto | HU-09 |
 | Cuántos productos piensa tener | Dimensionamiento (D13) |

@@ -147,8 +147,8 @@ services:
       MERCADOPAGO_WEBHOOK_SECRET: ${MERCADOPAGO_WEBHOOK_SECRET:-secreto-del-simulador}
       MAIL_FROM: ${MAIL_FROM:-ventas@fav.example}
       MAIL_ADMIN: ${MAIL_ADMIN:-admin@fav.example}
-      TRANSFERENCIA_ALIAS: ${TRANSFERENCIA_ALIAS:-FAV.EJEMPLO.ALIAS}
-      TRANSFERENCIA_TITULAR: ${TRANSFERENCIA_TITULAR:-FAV (ejemplo)}
+      TRANSFERENCIA_ALIAS: ${TRANSFERENCIA_ALIAS:-FAV.ALIAS}
+      TRANSFERENCIA_TITULAR: ${TRANSFERENCIA_TITULAR:-Cielo Stellantis}
     depends_on:
       mysql-ventas: { condition: service_healthy }
     restart: unless-stopped

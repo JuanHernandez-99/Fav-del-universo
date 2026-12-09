@@ -134,7 +134,7 @@ Los tests de integración usan la base `ventas_test`, no la del servicio.
 | `CAPACIDAD_PUBLICA_ACTIVA` | activa | Con `false`, apaga `POST /v1/pedidos` y `GET /v1/pedidos/{id}` ([ADR-008](../../docs/adr/ADR-008-contrato-propio.md)) |
 | `MERCADOPAGO_URL`, `_ACCESS_TOKEN`, `_WEBHOOK_SECRET`, `_URL_AVISO`, `_TIMEOUT_MS` | simulador, —, —, gateway, `5000` | Proveedor de pagos |
 | `SMTP_DIRECCION`, `SMTP_TIMEOUT_MS`, `MAIL_FROM`, `MAIL_ADMIN` | `mailpit:1025`, `10000`, `ventas@fav.example`, `admin@fav.example` | Mails |
-| `TRANSFERENCIA_ALIAS`, `TRANSFERENCIA_TITULAR` | ficticios | **[?]** Los define el cliente |
+| `TRANSFERENCIA_ALIAS`, `TRANSFERENCIA_TITULAR` | `FAV.ALIAS`, `Cielo Stellantis` | Los del contrato, provisorios hasta que el cliente dé los reales |
 | `TAREAS_CADA_MS`, `MAILS_CADA_MS`, `REINTENTO_MENSAJE_MS` | `1000`, `2000`, `5000` | Frecuencia de los procesos |
 
 ## Más información
