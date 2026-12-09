@@ -125,14 +125,14 @@ systemctl is-enabled docker     # tiene que decir enabled
 Para probarlo:
 
 1. Desasignar la VM desde Azure y volver a iniciarla.
-2. Correr `docker compose ps`: todos `Up`, y los que tienen healthcheck, `(healthy)`. `catalogo-init` y `usuarios-init` quedan `Exited (0)`: son tareas de arranque.
+2. Correr `docker compose ps`: todos `Up`, y los que tienen healthcheck, `(healthy)`. `catalogo-init`, `usuarios-init` y `mysql-logs-init` quedan `Exited (0)`: son tareas de arranque.
 
 ## 8. Operación
 
 | Qué | Cómo |
 |---|---|
 | Estado y logs | `docker compose ps`, `docker compose logs -f gateway` |
-| Actualizar el código | `git pull && docker compose up -d --build` |
+| Actualizar el código | `git pull && docker compose up -d --build`. Las migraciones de `mysql-logs` las aplica `mysql-logs-init` solo, sin paso manual (ADR-022) |
 | Apagar sin perder datos | `docker compose down` (**nunca `-v`**: borra las bases y los certificados) |
 | Dar de baja temporalmente | Desasignar la VM en Azure: deja de cobrar el cómputo; el disco y la IP siguen costando |
 | Cambiar algo y subirlo | Ver la sección 9 |

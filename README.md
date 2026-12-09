@@ -70,6 +70,7 @@ El grupo del gimnasio también nos consume: con su propia clave ve el catálogo 
 | [ADR-010](docs/adr/ADR-010-resiliencia.md)              | D10 · Resiliencia                 | Aceptada                   |
 | [ADR-011](docs/adr/ADR-011-observabilidad.md)           | D11 · Observabilidad              | Aceptada; trazas y logs reemplazados por ADR-020 |
 | [ADR-020](docs/adr/ADR-020-logs-y-track-id-modelo-catedra.md) | D11 · Logs en MySQL y track id (modelo de la cátedra) | Aceptada |
+| [ADR-022](docs/adr/ADR-022-busqueda-de-logs-por-cliente.md) | D11 · Búsqueda de logs por cliente | Aceptada |
 | [ADR-012](docs/adr/ADR-012-balanceo.md)        | D12 · Balanceo de carga           | Aceptada, validada (04/11/2026) |
 | [ADR-013](docs/adr/ADR-013-capacidad-y-costos.md)       | D13 · Capacidad y costos          | Aceptada con mediciones    |
 | [ADR-014](docs/adr/ADR-014-pagos-mails-y-orden-de-la-compra.md) | Adicional · Simulador de pagos, mails y orden de la compra | Aceptada |
@@ -96,7 +97,7 @@ No hace falta crear un `.env`: todas las variables tienen valores por defecto pa
 | Gateway (API) | http://localhost:8080 |
 | Prometheus (métricas) | http://localhost:9090 |
 | Grafana (tablero, sin iniciar sesión) | http://localhost:3000 |
-| Logs de una compra | Grafana → tablero **FAV · Logs**: pegar el `X-Correlation-Id` que devuelve el gateway |
+| Logs de una compra o de un cliente | Grafana → tablero **FAV · Logs**: en "Buscar", el email, el id de usuario o el id de la venta (últimos 7 días); o en "Track id", el `X-Correlation-Id` que devuelve el gateway |
 | MySQL de logs (`root` / `cambiar`) | `localhost:3310`, solo desde esta máquina |
 | Alertmanager (alertas) | http://localhost:9093 |
 | Mailpit (mails) | http://localhost:8025 |
@@ -158,7 +159,7 @@ Inventario y Catálogo todavía no llegan al objetivo. Los adaptadores de base d
 ├── gateway/
 ├── frontend/
 ├── mocks/                  Mercado Pago, contrato con Prism y gimnasio
-├── observabilidad/         Prometheus, alertas, Grafana, base de logs (mysql-logs) y prueba de alertas
+├── observabilidad/         Prometheus, alertas, Grafana, base de logs (mysql-logs y sus migraciones en mysql-logs-init) y prueba de alertas
 ├── loadtest/               pruebas de carga (k6)
 ├── desplegar/              despliegue en la VM de Azure (Caddy y scripts)
 ├── docker-compose.yml      arranque local

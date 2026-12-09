@@ -277,6 +277,7 @@ services:
   # ---------- Observabilidad (ADR-011 y ADR-020) ----------
   # Logs de los servicios (ADR-020): infraestructura de observabilidad, como Prometheus, no datos de negocio.
   # 001 crea app_logs y 002 los usuarios (los servicios solo insertan; Grafana solo lee), al crear el volumen.
+  # Los cambios posteriores del esquema los aplica mysql-logs-init, también sobre un volumen que ya existe.
   mysql-logs:
     image: mysql:8.4
     environment:

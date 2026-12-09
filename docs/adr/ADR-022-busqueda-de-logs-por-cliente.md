@@ -106,5 +106,6 @@ Antes de esta decisión:
 | Escenario por el gateway | Alta, inicio de sesión fallido y exitoso, "Mis compras" y una compra de un usuario, y una compra de invitada. Buscar el email del usuario da sus 5 pedidos en orden; el de la invitada, su compra; el id de una venta pagada con Mercado Pago, la compra y el aviso de pago |
 | Grafana | El tablero carga con la variable y el panel nuevos, y la consulta del panel responde por la API de Grafana |
 | Encabezados falsos | Un `X-User-Email` inventado en `/v1/productos` y en "Mis compras" no llega a los logs; con token, se guarda el email real. `tienda.mjs` 44/44 y `errores.mjs` 37/37 |
+| Navegador | Una compra con Mercado Pago de un usuario logueado, buscada por su email en Grafana: 2 filas, la compra completa (track id del navegador) y el aviso de pago (track id del webhook, que entra por compartir la venta) |
 
-**Sin probar:** el tablero en el navegador (el clic en el track id) y en la nube.
+**Sin probar:** el clic en el track id dentro de Grafana, y todo esto en la nube.
