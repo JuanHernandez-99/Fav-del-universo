@@ -142,7 +142,7 @@ Inventario y Catálogo todavía no llegan al objetivo. Los adaptadores de base d
 - **`development`**: integra el trabajo en curso.
 - **Una rama por tema** (`feat/…`, `fix/…`, `docs/…`), que entra a `development` por pull request. `development` entra a `main` por pull request cuando está estable, y recién ahí se despliega ([`desplegar/README.md`](desplegar/README.md)).
 - **Integración continua** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml), desde el 09/12/2026): en cada push y pull request corre los tests de Go (unitarios e integración, con MySQL, Mongo, Memcached y Elasticsearch reales), los del frontend y una prueba de punta a punta con el sistema completo levantado con Docker Compose.
-- **Revisión:** hasta el 11/11/2026 los pull requests se integraron sin una aprobación registrada en GitHub. Desde el 09/12/2026, para entrar a `main` el CI tiene que estar en verde.
+- **Revisión:** hasta el 11/11/2026 los pull requests se integraron sin una aprobación registrada en GitHub. Desde el 09/12/2026, se integra a `main` solo con el CI en verde (práctica del equipo; no hay una regla de GitHub que lo bloquee).
 
 ## Estructura del repositorio
 
