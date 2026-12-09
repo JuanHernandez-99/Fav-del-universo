@@ -1,12 +1,12 @@
 # FAV del universo
 
-Antes de escribir código, leé lo que corresponda a la tarea: `SPEC.md`, `docs/ARCHITECTURE.md`, los ADR de `docs/adr/` y el `README.md` del servicio.
+Antes de escribir código o tomar una decisión, leé la consigna (`docs/ENUNCIADO.md`) y lo que corresponda a la tarea: `SPEC.md`, `docs/ARCHITECTURE.md`, los ADR de `docs/adr/` y el `README.md` del servicio.
 
 Reglas:
 
 - No inventes reglas de negocio. Lo que no esté definido se anota como pendiente (en el ADR o en el diseño del servicio) y me lo consultás.
 - Antes de usar ids, rutas o contratos de otro servicio, leé su código real.
-- Si algo choca con la consigna (`docs/Enunciado TP Final.pdf`) o con un ADR, avisame antes de hacerlo.
+- Si algo choca con la consigna (`docs/ENUNCIADO.md`) o con un ADR, avisame antes de hacerlo.
 - Nunca subas `.env` ni credenciales.
 - **Commits y push: nada firmado por Claude.** Podés commitear siempre que el único autor sea yo (el usuario de git configurado): sin línea `Co-Authored-By`, sin mencionar a Claude ni a herramientas de IA, sin cambiar el autor. Los `push` los autorizo yo, cada vez.
 - La documentación es concisa y relevante: no se documenta lo que todavía no existe ni se afirma lo que no se verificó.
