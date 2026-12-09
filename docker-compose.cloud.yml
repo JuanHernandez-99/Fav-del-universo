@@ -60,6 +60,10 @@ services:
     environment:
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?falta MONGO_INITDB_ROOT_PASSWORD en .env}
 
+  mysql-logs-init:
+    environment:
+      MYSQL_ROOT_PASSWORD: ${LOGS_MYSQL_ROOT_PASSWORD:?falta LOGS_MYSQL_ROOT_PASSWORD en .env}
+
   ventas:
     environment:
       <<: [*rabbitmq-url, *logs-password]

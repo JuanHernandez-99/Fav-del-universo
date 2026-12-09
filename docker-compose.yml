@@ -294,6 +294,17 @@ services:
       timeout: 5s
       retries: 20
 
+  # Migraciones de mysql-logs para volúmenes que ya existen (ADR-022): las aplica una sola vez y termina.
+  mysql-logs-init:
+    image: mysql:8.4
+    entrypoint: ["sh", "/migraciones/migrar.sh"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${LOGS_MYSQL_ROOT_PASSWORD:-cambiar}
+    volumes:
+      - ./observabilidad/mysql-logs-init:/migraciones:ro
+    depends_on:
+      mysql-logs: { condition: service_healthy }
+
   prometheus:
     image: prom/prometheus:v3.5.0
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=15d"]
