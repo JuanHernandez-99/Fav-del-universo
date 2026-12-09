@@ -17,7 +17,10 @@ import (
 	"github.com/go-sql-driver/mysql"
 )
 
-const esquemaLogs = "../../../../observabilidad/mysql-logs/001_app_logs.sql"
+const (
+	esquemaLogs   = "../../../../observabilidad/mysql-logs/001_app_logs.sql"
+	migracionLogs = "../../../../observabilidad/mysql-logs-init/001_busqueda.sql" // ADR-022
+)
 
 func TestLogsMySQLGuardaLaLineaConSuTrackID(t *testing.T) {
 	dsn := os.Getenv("LOGS_MYSQL_TEST_DSN")
@@ -45,13 +48,24 @@ func TestLogsMySQLGuardaLaLineaConSuTrackID(t *testing.T) {
 	ctx := ConCorrelationID(context.Background(), trackID)
 	logger.InfoContext(ctx, "pedido http", "ruta", "/v1/tienda/productos", "codigo", 200)
 	logger.ErrorContext(ctx, "no se pudo leer la remera", "producto_id", "prd-remera-saturno")
+	logger.InfoContext(ConUsuario(ctx, "usr-raul", "Raul@Fav.Example"), "venta creada", "venta_id", "vta-remera-1")
 	e.cerrar(5 * time.Second)
 
 	cfgLectura := cfg.Clone()
 	cfgLectura.ParseTime = true
 	lectura := abrir(t, cfgLectura.FormatDSN())
+	// Las columnas de búsqueda salen de los atributos (ADR-022): el email, en minúsculas.
+	var email, usuario, venta string
+	if err := lectura.QueryRow(`SELECT email, usuario_id, venta_id FROM app_logs WHERE track_id = ? AND email = ?`,
+		trackID, "raul@fav.example").Scan(&email, &usuario, &venta); err != nil {
+		t.Fatalf("la línea con usuario no se encuentra por su email: %v", err)
+	}
+	if usuario != "usr-raul" || venta != "vta-remera-1" {
+		t.Errorf("usuario_id/venta_id = %s/%s", usuario, venta)
+	}
+
 	filas, err := lectura.Query(`SELECT stage, instancia, level, message, JSON_EXTRACT(atributos, '$.ruta'), created_at
-		FROM app_logs WHERE track_id = ? ORDER BY id`, trackID)
+		FROM app_logs WHERE track_id = ? AND message <> 'venta creada' ORDER BY id`, trackID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,6 +112,21 @@ func prepararBaseDeLogs(t *testing.T, cfg mysql.Config) {
 	base := abrir(t, cfg.FormatDSN())
 	if _, err := base.Exec(string(esquema)); err != nil {
 		t.Fatal(err)
+	}
+	// Como mysql-logs-init: la migración se aplica una sola vez, aunque los cuatro servicios usen la misma base.
+	var aplicada int
+	if err := base.QueryRow(`SELECT COUNT(*) FROM information_schema.COLUMNS
+		WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'app_logs' AND COLUMN_NAME = 'email'`).Scan(&aplicada); err != nil {
+		t.Fatal(err)
+	}
+	if aplicada == 0 {
+		migracion, err := os.ReadFile(migracionLogs)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := base.Exec(string(migracion)); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 
