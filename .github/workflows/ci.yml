@@ -125,7 +125,7 @@ jobs:
         run: |
           # Prometheus ve las 6 réplicas de los servicios
           for i in $(seq 1 24); do
-            n=$(curl -fs 'http://localhost:9090/api/v1/query?query=sum(up{job=~"inventario|catalogo|ventas|usuarios"})' | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).data.result[0].value[1])}catch{console.log(0)}})')
+            n=$(curl -fsG http://localhost:9090/api/v1/query --data-urlencode 'query=sum(up{job=~"inventario|catalogo|ventas|usuarios"})' | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).data.result[0].value[1])}catch{console.log(0)}})')
             [ "$n" = "6" ] && { echo "réplicas UP: $n"; break; }
             sleep 5
           done
