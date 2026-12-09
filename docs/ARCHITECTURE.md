@@ -224,7 +224,7 @@ El estado de una operación tiene que poder entenderse sin revisar cada componen
 - **Logs estructurados** en todos los servicios y en el gateway, con un identificador de correlación que viaja en cada llamada y en cada evento. Permite seguir una compra de punta a punta. El token nunca se escribe en los logs.
 - **Métricas** por servicio: pedidos por endpoint y código de estado (incluidos 4xx y 5xx), latencia, fallas de cada dependencia, mensajes en la DLQ, aciertos de caché y estado de cada réplica.
 - **Historial:** las métricas se conservan el tiempo suficiente para responder preguntas sobre el pasado, por ejemplo cuántos errores 404 hubo la semana pasada. Retención de 15 días (ADR-011).
-- **Seguimiento de una compra entre servicios** con el track id (ADR-020).
+- **Trazas:** el seguimiento de una compra entre servicios es el track id. Los paneles "Flujo del track id" y "Tiempos del flujo" de "FAV · Logs" muestran qué servicios intervinieron, en qué orden y cuánto pasó entre cada paso. Sin spans anidados como los de Jaeger (ADR-020, §6).
 - **Tablero** con el estado general del sistema y al menos una alerta.
 - **Herramientas:** MySQL con GORM para los logs (ADR-020), Prometheus, Grafana y Alertmanager (ADR-011).
 

@@ -95,6 +95,17 @@ Con `LOGS_MYSQL_ACTIVO=false`, los logs quedan solo en stdout. Por defecto es `t
 - **El gateway** volvió a la imagen `nginx:1.28-alpine`, que trae njs para validar el token.
 - **La traza distribuida es el track id:** la línea de tiempo de una compra en todos los servicios.
 
+**Cómo se cumplen las "trazas" que pide la consigna (D11 y defensa individual)** (aclaración del 09/12/2026):
+
+| Qué da una traza | Cómo lo da FAV |
+|---|---|
+| Un id que sigue a la operación por todos los servicios | El track id (`X-Correlation-Id`): lo asigna el gateway, viaja en cada llamada HTTP y en cada evento de RabbitMQ, y cada servicio lo escribe en sus líneas de `app_logs` |
+| Qué servicios intervinieron y en qué orden | Panel "Flujo del track id": servicios, cantidad de líneas y duración total |
+| Cuánto tardó cada paso | Panel "Tiempos del flujo": cada línea con el tiempo desde la primera y desde la anterior |
+| Latencia por ruta | Métrica `http_duracion_segundos` en Prometheus (no depende del track id) |
+
+**Qué se pierde frente a Jaeger:** no hay spans anidados (qué llamada hizo cuál) ni la duración de cada llamada medida en los dos extremos; el tiempo de un paso se deduce de la distancia entre líneas de log.
+
 ## Alternativas consideradas
 
 | Alternativa | Por qué se descartó |
