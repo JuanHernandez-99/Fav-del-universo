@@ -1,0 +1,143 @@
+# CI de FAV: en cada push y PR corre los tests unitarios e de integración de los cuatro servicios,
+# los del frontend, y levanta el sistema completo con Docker Compose para una prueba de punta a punta.
+# Si algo viejo se rompe con lo nuevo, el push queda en rojo en GitHub.
+name: CI
+
+on:
+  push:
+  pull_request:
+    branches: [main, development]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go · unitarios e integración
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Dependencias reales para los tests de integración. Cada test crea su propia base.
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: cambiar
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h localhost"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+      memcached:
+        image: memcached:1.6-alpine
+        ports: ["11211:11211"]
+      elasticsearch:
+        image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+        env:
+          discovery.type: single-node
+          xpack.security.enabled: "false"
+          ES_JAVA_OPTS: -Xms512m -Xmx512m
+        ports: ["9200:9200"]
+        options: >-
+          --health-cmd "curl -fs 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s'"
+          --health-interval 10s --health-timeout 10s --health-retries 30
+    env:
+      INVENTARIO_TEST_DSN: root:cambiar@tcp(127.0.0.1:3306)/inventario_test?parseTime=true&loc=UTC&multiStatements=true
+      VENTAS_TEST_DSN: root:cambiar@tcp(127.0.0.1:3306)/ventas_test?parseTime=true&loc=UTC&multiStatements=true
+      USUARIOS_TEST_DSN: root:cambiar@tcp(127.0.0.1:3306)/usuarios_test?parseTime=true&loc=UTC&multiStatements=true
+      LOGS_MYSQL_TEST_DSN: root:cambiar@tcp(127.0.0.1:3306)/logs_test
+      CATALOGO_TEST_MONGO_URI: mongodb://127.0.0.1:27017
+      CATALOGO_TEST_MEMCACHED: 127.0.0.1:11211
+      ELASTICSEARCH_TEST_URL: http://127.0.0.1:9200
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: "**/go.sum"
+      - name: go vet
+        run: |
+          for m in services/catalogo services/inventario services/ventas services/usuarios mocks/mercadopago-simulador; do
+            echo "::group::vet $m"; (cd "$m" && go vet ./...); echo "::endgroup::"
+          done
+      - name: go test (unitarios + integración)
+        run: |
+          fallo=0
+          for m in services/catalogo services/inventario services/ventas services/usuarios mocks/mercadopago-simulador; do
+            echo "::group::test $m"
+            (cd "$m" && go test -count=1 ./...) || fallo=1
+            echo "::endgroup::"
+          done
+          exit $fallo
+
+  frontend:
+    name: Frontend · tests y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  e2e:
+    name: Sistema completo · prueba de punta a punta
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    needs: [go, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validar los Compose (local y nube)
+        run: |
+          docker compose config -q
+          # La nube exige secretos en el .env (${VAR:?...}): acá alcanza con valores de relleno para validar la sintaxis.
+          for v in $(grep -oE '\$\{[A-Z_]+:\?' docker-compose.cloud.yml | sed -E 's/[${:?]//g' | sort -u); do export "$v=relleno"; done
+          docker compose -f docker-compose.yml -f docker-compose.cloud.yml config -q
+      - name: Levantar (sin .env, con los valores de prueba)
+        run: docker compose up -d --build
+      - name: Esperar a que la tienda responda por el gateway
+        run: |
+          for i in $(seq 1 90); do
+            if curl -fs http://localhost:8080/catalogo/v1/tienda/productos >/dev/null; then echo "listo en $((i*5)) s"; exit 0; fi
+            sleep 5
+          done
+          echo "la tienda no respondió en 7,5 min"; docker compose ps; exit 1
+      - name: Prueba de la tienda (gateway/pruebas/tienda.mjs)
+        run: node gateway/pruebas/tienda.mjs
+      - name: Métricas y logs disponibles
+        run: |
+          # Prometheus ve las 6 réplicas de los servicios
+          for i in $(seq 1 24); do
+            n=$(curl -fs 'http://localhost:9090/api/v1/query?query=sum(up{job=~"inventario|catalogo|ventas|usuarios"})' | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).data.result[0].value[1])}catch{console.log(0)}})')
+            [ "$n" = "6" ] && { echo "réplicas UP: $n"; break; }
+            sleep 5
+          done
+          [ "$n" = "6" ] || { echo "réplicas UP: $n (se esperaban 6)"; exit 1; }
+          # Los servicios escriben en app_logs (ADR-020)
+          filas=$(docker compose exec -T mysql-logs mysql -uroot -pcambiar -N -e "SELECT COUNT(*) FROM logs.app_logs" 2>/dev/null)
+          echo "líneas en app_logs: $filas"; [ "${filas:-0}" -gt 0 ]
+      - name: Estado y logs si algo falló
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail=150
+      - name: Bajar
+        if: always()
+        run: docker compose down -v
