@@ -60,7 +60,7 @@ func (s *Servicio) Registrar(ctx context.Context, email, contrasena string) (mod
 	}
 	u, err := s.crear(ctx, email, contrasena, modelo.RolComprador)
 	if err == nil {
-		slog.InfoContext(ctx, "usuario registrado", "usuario_id", u.ID)
+		slog.InfoContext(ctx, "usuario registrado", "usuario_id", u.ID, "email", u.Email)
 	}
 	return u, err
 }
@@ -68,18 +68,26 @@ func (s *Servicio) Registrar(ctx context.Context, email, contrasena string) (mod
 // IniciarSesion devuelve un token con vencimiento (HU-18.3). Siempre calcula un hash, también si el
 // email no existe: la respuesta no revela si existe, ni por el mensaje ni por lo que tarda.
 func (s *Servicio) IniciarSesion(ctx context.Context, email, contrasena string) (modelo.Sesion, error) {
-	u, err := s.repo.PorEmail(ctx, normalizarEmail(email))
+	email = normalizarEmail(email)
+	u, err := s.repo.PorEmail(ctx, email)
 	if errors.Is(err, modelo.ErrUsuarioNoEncontrado) {
 		_ = bcrypt.CompareHashAndPassword(s.hashFalso, []byte(contrasena))
+		// Al comprador se le responde igual en los dos casos; el log sí distingue, para el soporte (ADR-022).
+		slog.WarnContext(ctx, "inicio de sesión fallido", "email", email, "motivo", "no existe la cuenta")
 		return modelo.Sesion{}, modelo.ErrCredenciales
 	}
 	if err != nil {
 		return modelo.Sesion{}, err
 	}
 	if bcrypt.CompareHashAndPassword([]byte(u.Hash), []byte(contrasena)) != nil {
+		slog.WarnContext(ctx, "inicio de sesión fallido", "email", email, "usuario_id", u.ID, "motivo", "contraseña incorrecta")
 		return modelo.Sesion{}, modelo.ErrCredenciales
 	}
-	return s.emitirToken(u)
+	sesion, err := s.emitirToken(u)
+	if err == nil {
+		slog.InfoContext(ctx, "sesión iniciada", "usuario_id", u.ID, "email", u.Email)
+	}
+	return sesion, err
 }
 
 // claims son los de ADR-001: sub, email, role, iat y exp.
