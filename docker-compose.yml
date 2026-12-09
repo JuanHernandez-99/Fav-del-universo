@@ -266,7 +266,7 @@ services:
       MERCADOPAGO_WEBHOOK_SECRET: ${MERCADOPAGO_WEBHOOK_SECRET:-secreto-del-simulador}
     ports: ["8096:8080"]
 
-  # Gimnasio: capacidad consumida, con el contrato supuesto (ADR-009).
+  # Gimnasio: capacidad consumida, con su contrato real (ADR-018). Mock hasta tener su URL.
   gimnasio-mock:
     image: wiremock/wiremock:3.9.1
     command: ["--global-response-templating", "--disable-banner"]

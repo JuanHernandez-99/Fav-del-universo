@@ -18,7 +18,7 @@ upstream inventario {
     keepalive 16;
 }
 
-# Catálogo: mismo criterio que Inventario.
+# Los demás upstreams siguen el mismo criterio que Inventario.
 upstream usuarios {
     zone usuarios 64k;
     server usuarios:8080 resolve max_fails=2 fail_timeout=10s;
