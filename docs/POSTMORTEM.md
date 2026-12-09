@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Tipo** | Ensayo provocado, en local. La jornada de fallas controladas de la cátedra todavía no se hizo |
+| **Tipo** | Ensayo provocado, en local: es la caída controlada realizada como ensayo que pide la defensa individual (ENUNCIADO §6, "Defensa individual"). **[?]** si hubo una jornada de fallas organizada por la cátedra |
 | **Fecha** | 09/11/2026: primera corrida de 04:34 a 04:50 UTC; [repetición tras corregir](#repetición-tras-corregir) de 04:58 a 05:11 UTC |
 | **Evidencia** | [`services/inventario/pruebas/ensayo_caidas.sh`](../services/inventario/pruebas/ensayo_caidas.sh), tablero de Grafana y mails en Mailpit |
 | **Decisiones relacionadas** | [ADR-010](adr/ADR-010-resiliencia.md), [ADR-011](adr/ADR-011-observabilidad.md), [ADR-012](adr/ADR-012-balanceo.md), [ADR-018](adr/ADR-018-consumo-del-gimnasio-contrato-real.md) |
