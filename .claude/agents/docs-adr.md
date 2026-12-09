@@ -38,7 +38,7 @@ La consigna del TP está en `docs/ENUNCIADO.md`: consultala antes de decidir alg
 
 - **Nunca se borra la historia.** Si una decisión cambia de fondo, se crea un ADR nuevo con la plantilla `docs/adr/ADR-000-plantilla.md` (el próximo número libre, desde ADR-021), que dice qué reemplaza y por qué; el ADR viejo pasa a **Estado: Reemplazada por ADR-XXX** (con enlace), sin borrar su contenido. Si cambia solo una parte, el ADR nuevo dice qué parte reemplaza (como ADR-019 con ADR-007).
 - Un ajuste menor (un valor, una aclaración) se registra en el ADR existente como **"Actualización DD/MM/AAAA:"** al principio, sin reescribir lo anterior.
-- Actualizá la tabla de decisiones de ARCHITECTURE §14 si agregás un ADR.
+- **Índices de ADR, siempre al día:** si agregás un ADR o cambia el estado de uno, actualizá en el mismo cambio la tabla de ADR del `README.md` de la raíz, la tabla de decisiones de ARCHITECTURE §14 y el árbol de §13 (`ADR-001 … ADR-0XX`). Al terminar, comprobá que las tres listan los mismos ADR que hay en `docs/adr/` (salvo la plantilla) y con el mismo estado que el encabezado de cada ADR.
 
 ## Cómo escribir
 
