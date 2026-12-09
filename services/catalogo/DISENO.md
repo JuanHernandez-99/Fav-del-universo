@@ -31,7 +31,7 @@ Viene del diseño hecho para el TP de MongoDB, sin lo que era solo de esa entreg
 | D14 | **El CRUD completo va bajo `/v1/admin/productos`** | Un solo recurso para crear, obtener, actualizar, eliminar y listar. `GET /v1/productos` queda libre para la ruta pública del contrato |
 | D15 | **Códigos de error propios, con el estilo de Inventario** | `PEDIDO_INVALIDO` (400), `PRODUCTO_NO_ENCONTRADO` (404), `VARIANTE_DUPLICADA` (409), `CONFLICTO_DE_VERSION` (409), `VARIANTE_INEXISTENTE` (400 en el lote, 404 en la ficha; ver sección 7) |
 
-| D16 | **CORS opcional, apagado por defecto** | Lo activa la variable `CORS_ORIGENES` (orígenes separados por coma). En FAV queda apagado: CORS lo maneja el gateway, y si los dos mandaran las cabeceras el navegador rechazaría la respuesta |
+| D16 | **CORS opcional, apagado por defecto** | Lo activa la variable `CORS_ORIGENES` (orígenes separados por coma). En FAV queda apagado: la tienda y la API comparten origen detrás del gateway, así que no hace falta CORS (ADR-017). Sirve para una página de otro origen, como Swagger UI. Si algún día también lo hiciera el gateway, hay que dejarlo en uno solo: con las cabeceras dos veces, el navegador rechaza la respuesta |
 
 ---
 

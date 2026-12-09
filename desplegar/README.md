@@ -36,7 +36,7 @@ Esto es una segunda capa. Docker publica sus puertos por fuera de `ufw`, así qu
 
 ```bash
 git clone <repo> fav && cd fav
-git checkout <rama>          # main, una vez que tenga el despliegue
+git checkout main
 cp .env.example .env && chmod 600 .env
 ```
 
@@ -58,6 +58,7 @@ En `.env`:
    - `ADMIN_EMAIL`.
    - `CAPACIDAD_API_KEY` y `CAPACIDAD_API_KEY_GIMNASIO`: distintas entre sí. Se les pasan a los grupos por un canal privado. De 32 caracteres (`openssl rand -hex 16`): con claves más largas el gateway no arrancó (`could not build map_hash`, límite de nginx).
    - `GIMNASIO_BASE_URL` y `GIMNASIO_API_KEY`: solo cuando el gimnasio dé las reales. Sin ellas, Inventario usa el simulador.
+   - `TRANSFERENCIA_ALIAS` y `TRANSFERENCIA_TITULAR` (opcionales): los datos para transferir que Ventas le muestra al comprador y al grupo de proveedores. Sin definirlas, valen `FAV.ALIAS` y `Cielo Stellantis`, provisorios hasta que el cliente dé los reales (SPEC §12).
    - **En una VM que ya estaba andando antes de ADR-020:** agregar al `.env` las tres `LOGS_MYSQL_*_PASSWORD` (con `openssl rand -hex 24` cada una) antes del `git pull && docker compose up -d --build`. Sin ellas, Compose corta con `falta LOGS_MYSQL_...`. El volumen de `mysql-logs` es nuevo, así que toman esos valores.
 
 4. Guardar una copia del `.env` fuera de la VM, en un lugar privado. Sin ella, un respaldo de las bases no se puede usar con otras contraseñas.

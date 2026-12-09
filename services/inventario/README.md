@@ -58,7 +58,7 @@ curl localhost:8080/v1/pedidos -H "X-API-Key: clave-grupo-proveedores" -H "Idemp
 
 | Método y ruta | Quién la usa | Qué hace |
 |---|---|---|
-| `POST /v1/reservas` | Ventas | Aparta stock online, todo o nada. `Idempotency-Key` obligatoria. Cuerpo: `referencia`, `vigenciaMinutos` (20 o 2880), `items` |
+| `POST /v1/reservas` | Ventas | Aparta stock online, todo o nada. `Idempotency-Key` obligatoria. Cuerpo: `referencia`, `vigenciaMinutos` (de 1 a 4320, es decir, hasta 72 h; Ventas usa 20 o 2880), `items` |
 | `GET /v1/reservas/{id}` | Ventas | Estado de la reserva |
 | `POST /v1/reservas/{id}/confirmar` | Ventas | Descuenta definitivamente, solo si no venció (`409 RESERVA_VENCIDA`) |
 | `POST /v1/reservas/{id}/liberar` | Ventas | Devuelve las unidades (cancelación o pago rechazado) |
@@ -105,6 +105,7 @@ INVENTARIO_TEST_DSN="root:cambiar@tcp(localhost:3307)/inventario_test?parseTime=
 | Variable | Por defecto | |
 |---|---|---|
 | `INVENTARIO_DB_HOST`, `_NAME`, `_USER`, `_PASSWORD` | `mysql-inventario:3306`, `inventario` | Conexión a MySQL |
+| `INVENTARIO_DB_MAX_CONEXIONES` | `20` | Tope del pool de conexiones a MySQL (bulkhead, ADR-010) |
 | `INVENTARIO_DATOS_EJEMPLO` | `false` (`true` en Compose) | Carga stock de las variantes del contrato |
 | `GIMNASIO_BASE_URL`, `GIMNASIO_API_KEY`, `GIMNASIO_PROVEEDOR_ID`, `GIMNASIO_TIMEOUT_MS` | mock, —, `fav`, `3000` | Capacidad consumida |
 | `VENCIMIENTO_CADA_MS`, `REPOSICIONES_CADA_MS`, `PUBLICADOR_CADA_MS` | `10000`, `5000`, `1000` | Frecuencia de los procesos |
