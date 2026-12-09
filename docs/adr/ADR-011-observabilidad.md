@@ -9,6 +9,8 @@
 
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido, sin confirmar.
 
+> **Actualización 09/12/2026:** la tabla de métricas cubre los cuatro servicios. Catálogo y Usuarios exponen `http_pedidos_total` y `http_duracion_segundos`; Catálogo suma las de la caché (ADR-019), y los cuatro, `logs_descartados_total` (ADR-020).
+
 > **Cómo se sigue un pedido y dónde se ven los logs:** lo decide [ADR-020](ADR-020-logs-y-track-id-modelo-catedra.md). Allí está también por qué se cambió la primera implementación. Este ADR queda con lo que sigue vigente: métricas, objetivo de servicio, tablero y alertas.
 
 ## Contexto
@@ -37,7 +39,7 @@ El SPEC pide dos cosas que no se resuelven mirando cada servicio por separado:
 
 La consigna pide tablero y alerta, sin fijar herramientas: son decisión del grupo.
 
-### 2. Métricas de Inventario y Ventas
+### 2. Métricas de los servicios
 
 | Métrica | Tipo | Etiquetas | Responde |
 |---|---|---|---|
@@ -49,6 +51,13 @@ La consigna pide tablero y alerta, sin fijar herramientas: son decisión del gru
 | `mensajes_consumidos_total` | Contador | `resultado` | Solo Ventas: `ok`, `reintento` y `fallido` (los que van a la DLQ) |
 | `reposiciones_por_estado` | Gauge | `estado` | Solo Inventario: reposiciones en cada estado (ADR-018) |
 | `reposicion_pendiente_antiguedad_segundos` | Gauge | — | Solo Inventario: cuánto espera la pendiente más antigua |
+| `cache_operaciones_total` | Contador | `recurso`, `resultado` | Solo Catálogo: lecturas de la caché (ficha, listado, promociones) por `acierto`, `fallo`, `error` u `omitida` |
+| `cache_lecturas_fuente_total` | Contador | `recurso` | Solo Catálogo: lecturas a MongoDB para completar la caché |
+| `cache_invalidaciones_total` | Contador | `resultado` | Solo Catálogo: invalidaciones, `ok` o `error` |
+| `cache_evicciones` | Gauge | — | Solo Catálogo: claves que Memcached expulsó por falta de memoria |
+| `logs_descartados_total` | Contador | `motivo` | Los cuatro servicios: líneas que no llegaron a `mysql-logs` (`cola_llena`, `base_no_disponible`, `apagado`); siguen en stdout (ADR-020) |
+
+`http_pedidos_total` y `http_duracion_segundos` están en los cuatro servicios; las demás, donde se indica.
 
 La etiqueta `ruta` es el **patrón** registrado (`/v1/reservas/{id}`), no la URL, para no crear una serie por cada id.
 

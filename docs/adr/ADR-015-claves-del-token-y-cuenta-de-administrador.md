@@ -9,6 +9,8 @@
 
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido, sin confirmar.
 
+> **Actualización 09/12/2026:** el gateway ya monta `jwt-publica` en solo lectura (`docker-compose.yml`, ADR-016); se corrigió la tabla de volúmenes.
+
 ## Contexto
 
 Al implementar Usuarios quedaban tres puntos abiertos.
@@ -31,7 +33,7 @@ Al implementar Usuarios quedaban tres puntos abiertos.
 | Volumen de Docker | Contiene | Lo monta |
 |---|---|---|
 | `jwt-privada` | Clave privada, con permiso `600` | `usuarios-init` y Usuarios |
-| `jwt-publica` | Clave pública | `usuarios-init` y, desde que valide el token, el gateway |
+| `jwt-publica` | Clave pública | `usuarios-init` y el gateway (solo lectura) |
 
 Son volúmenes separados para que el gateway no tenga acceso a la privada. Esto confirma la propuesta de ADR-001.
 

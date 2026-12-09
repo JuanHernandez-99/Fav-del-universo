@@ -9,6 +9,8 @@
 
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido, sin confirmar.
 
+> **Actualización 09/12/2026:** la tabla de rutas suma `/v1/disponibilidad` y `/v1/pedidos/{id}` de la capacidad publicada (contratos 1.1.0 y 1.3.0, ADR-008), que también usan `X-API-Key`.
+
 ## Contexto
 
 La consigna pide un punto de entrada único con autenticación. ADR-001 decidió que el gateway valide el token **sin llamar a Usuarios**, para que comprar no dependa de ese servicio. El gateway es nginx gratuito, que no valida JWT por sí solo. Hasta ahora el panel usaba una clave provisoria, `X-Admin-Key`.
@@ -30,7 +32,7 @@ La consigna pide un punto de entrada único con autenticación. ADR-001 decidió
 |---|---|---|---|---|
 | Panel: `/inventario/`, `/catalogo/`, `/ventas/v1/admin/` | `401` | `401` | `403` | Pasa |
 | Tienda: `/ventas/v1/compras…`, `/ventas/v1/mis-compras…` | Pasa como invitado; "Mis compras" da `401` | `401` | Pasa | Pasa |
-| Capacidad publicada: `/v1/productos`, `/v1/pedidos` | Usa `X-API-Key` (ADR-008) | — | — | — |
+| Capacidad publicada: `/v1/productos`, `/v1/disponibilidad`, `/v1/pedidos`, `/v1/pedidos/{id}` | Usa `X-API-Key` (ADR-008) | — | — | — |
 | Lectura de la tienda: `/catalogo/v1/tienda/productos…`, `/inventario/v1/disponibilidad` | Pasa | Pasa, sin leerlo | Pasa | Pasa |
 | `/ventas/v1/pagos/aviso` | Lo valida Ventas con la firma | — | — | — |
 | `/usuarios/v1/registro`, `/usuarios/v1/sesiones` | Públicas | — | — | — |

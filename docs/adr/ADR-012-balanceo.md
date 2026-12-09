@@ -2,12 +2,14 @@
 
 | | |
 |---|---|
-| **Estado** | Aceptada (versión inicial) · Entrega 2 |
+| **Estado** | Aceptada · Entrega 2. Validada el 04/11/2026 (ver "Validación") |
 | **Fecha** | 23/10/2026 |
 | **Decisión de la consigna** | D12 · Balanceo de carga |
 | **Relacionadas** | [ADR-005](ADR-005-comunicacion.md) (timeouts y reintentos), ADR-010 (resiliencia), [ADR-011](ADR-011-observabilidad.md) (métricas por réplica), ADR-013 (pruebas de carga) |
 
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido, sin confirmar.
+
+> **Actualización 09/12/2026:** el estado pasa de "versión inicial" a validada. Evidencia en el sistema: el panel "Balanceo: cómo se reparte y qué réplicas responden (ADR-012)" del tablero "FAV · Estado general" de Grafana, y las alertas `ReplicaCaidaInventario` y `ReplicaCaidaCatalogo` (`observabilidad/alertas.yml`), que se prueban con `observabilidad/probar_alertas.sh`. El contexto de abajo ("Catálogo es un mock") es de la Entrega 2 y se conserva como historia.
 
 > **Actualización 04/11/2026:** Catálogo ya es real y también tiene dos réplicas. Ventas tiene una. Ver la validación al final.
 

@@ -128,6 +128,8 @@ Además, FAV es un sistema para un cliente real. La capacidad existe por la mate
 
 ## Validación prevista
 
+> **Actualización 09/12/2026:** lo que hay hoy. **Tests de contrato con `kin-openapi`** que validan las respuestas contra el OpenAPI: en Ventas, `POST /v1/pedidos` y `GET /v1/pedidos/{pedidoId}` (`services/ventas/internal/adaptadores/http/contrato_test.go`), y en Inventario, `GET /v1/disponibilidad` (`services/inventario/internal/adaptadores/http/contrato_test.go`). **Pendiente:** Catálogo no tiene test de contrato para `GET /v1/productos` (`services/catalogo/DISENO.md`).
+
 - **Entrega 2:** el contrato pasa la validación de OpenAPI y el mock responde todos los ejemplos. El servicio real responde según el contrato: un test verifica que las respuestas cumplen el esquema, que un pedido repetido con la misma clave no duplica nada y que un pedido sin stock suficiente no aparta nada.
 - **Presentación grupal:** el grupo de proveedores usa la URL pública desde su microservicio, en su flujo de compra.
 - **Jornada de fallas:** con Ventas o Inventario caídos, el consumidor recibe `503` o un timeout. Al volver, los reintentos con la misma clave no duplican pedidos.
