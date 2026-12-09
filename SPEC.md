@@ -151,9 +151,9 @@ Fuente editable: [`docs/diagrams/estados.drawio`](docs/diagrams/estados.drawio).
 5. Cuando elige talle y color, entonces ve cuántas unidades online hay disponibles.
 
 **HU-02 · Buscar, filtrar y ordenar.** Como comprador quiero buscar y filtrar productos, para encontrar rápido lo que busco. *(RN-02, RN-17)*
-1. Cuando el comprador busca por texto, entonces obtiene los productos publicados cuyo nombre o descripción coinciden.
+1. Cuando el comprador busca por texto, entonces obtiene los productos publicados cuyo nombre, descripción o colores coinciden, con tolerancia a errores de tipeo (ADR-006).
 2. Cuando filtra por categoría, talle, color o rango de precio, entonces solo ve productos que cumplen todos los filtros aplicados.
-3. Cuando ordena por precio (ascendente o descendente) o por novedad, entonces los resultados respetan ese orden.
+3. Cuando ordena por precio (ascendente o descendente), por novedad o por nombre, o por relevancia si buscó por texto, entonces los resultados respetan ese orden. Sin elegir orden, se ordena por relevancia si hay texto y por novedad si no.
 4. Dados más resultados que el tamaño de página, cuando pasa de página, entonces no hay resultados repetidos ni salteados.
 5. Dado un cambio en un producto, cuando pasa el retraso máximo de 10 segundos, entonces la búsqueda lo refleja (ADR-006). El stock no se indexa: se consulta a Inventario al mostrar el resultado.
 

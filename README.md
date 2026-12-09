@@ -7,7 +7,7 @@ Juan Hernandez - 2325917
 
 Sistema de venta online y control de stock para **FAV**, una tienda de indumentaria femenina que hoy vende solo en el local y lleva el stock en un Excel. Es también el Trabajo Práctico Integrador de **Arquitectura de Software 2026**.
 
-> **Estado: rumbo a la presentación grupal. Desplegado en Azure:** https://fav-ucc.chilecentral.cloudapp.azure.com. Los cuatro servicios funcionan detrás de un gateway nginx, con logs, métricas y alertas. Los logs se centralizan en MySQL y una compra se sigue por su track id ([ADR-020](docs/adr/ADR-020-logs-y-track-id-modelo-catedra.md)). **Inventario** y **Catálogo**, con 2 réplicas cada uno. **Catálogo** tiene búsqueda con Elasticsearch y caché con Memcached. **Ventas** usa Mercado Pago simulado y manda mails a Mailpit ([ADR-014](docs/adr/ADR-014-pagos-mails-y-orden-de-la-compra.md)). **Usuarios** emite tokens y el gateway los valida. El **frontend** muestra la tienda, el carrito, el inicio de sesión, la compra y "Mis compras", y en el panel las ventas, la venta del local, los productos, las promociones y el stock ([ADR-017](docs/adr/ADR-017-frontend.md)). Ver las limitaciones en [ARCHITECTURE §16](docs/ARCHITECTURE.md).
+> **Estado: presentación grupal realizada; defensa individual en curso. Desplegado en Azure:** https://fav-ucc.chilecentral.cloudapp.azure.com. Los cuatro servicios funcionan detrás de un gateway nginx, con logs, métricas y alertas. Los logs se centralizan en MySQL y una compra se sigue por su track id ([ADR-020](docs/adr/ADR-020-logs-y-track-id-modelo-catedra.md)). **Inventario** y **Catálogo**, con 2 réplicas cada uno. **Catálogo** tiene búsqueda con Elasticsearch y caché con Memcached. **Ventas** usa Mercado Pago simulado y manda mails a Mailpit ([ADR-014](docs/adr/ADR-014-pagos-mails-y-orden-de-la-compra.md)). **Usuarios** emite tokens y el gateway los valida. El **frontend** muestra la tienda, el carrito, el inicio de sesión, la compra y "Mis compras", y en el panel las ventas, la venta del local, los productos, las promociones y el stock ([ADR-017](docs/adr/ADR-017-frontend.md)). Ver las limitaciones en [ARCHITECTURE §16](docs/ARCHITECTURE.md).
 >
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido, sin confirmar · _previsto_: parte del diseño, todavía no implementado.
 
@@ -58,9 +58,9 @@ El grupo del gimnasio también nos consume: con su propia clave ve el catálogo 
 | ------------------------------------------------------- | --------------------------------- | -------------------------- |
 | [ADR-001](docs/adr/ADR-001-limites-de-los-servicios.md) | D1 · Límites de los servicios     | Aceptada                   |
 | [ADR-002](docs/adr/ADR-002-arquitectura-interna.md)     | D2 · Arquitectura interna         | Aceptada                   |
-| [ADR-003](docs/adr/ADR-003-persistencia.md)             | D3 · Persistencia                 | Aceptada (versión inicial) |
+| [ADR-003](docs/adr/ADR-003-persistencia.md)             | D3 · Persistencia                 | Aceptada, validada         |
 | [ADR-004](docs/adr/ADR-004-consistencia-y-concurrencia.md) | D4 · Consistencia y concurrencia | Aceptada                   |
-| [ADR-005](docs/adr/ADR-005-comunicacion.md)             | D5 · Comunicación entre servicios | Aceptada (versión inicial) |
+| [ADR-005](docs/adr/ADR-005-comunicacion.md)             | D5 · Comunicación entre servicios | Aceptada, validada (05/11/2026) |
 | [ADR-006](docs/adr/ADR-006-busqueda.md)                 | D6 · Búsqueda                     | Aceptada e implementada    |
 | [ADR-007](docs/adr/ADR-007-cache.md)                    | D7 · Caché                        | Aceptada; el motor, reemplazado por ADR-019 |
 | [ADR-019](docs/adr/ADR-019-cache-con-memcached.md)      | D7 · Caché con Memcached          | Aceptada                   |
@@ -70,7 +70,7 @@ El grupo del gimnasio también nos consume: con su propia clave ve el catálogo 
 | [ADR-010](docs/adr/ADR-010-resiliencia.md)              | D10 · Resiliencia                 | Aceptada                   |
 | [ADR-011](docs/adr/ADR-011-observabilidad.md)           | D11 · Observabilidad              | Aceptada; trazas y logs reemplazados por ADR-020 |
 | [ADR-020](docs/adr/ADR-020-logs-y-track-id-modelo-catedra.md) | D11 · Logs en MySQL y track id (modelo de la cátedra) | Aceptada |
-| [ADR-012](docs/adr/ADR-012-balanceo.md)        | D12 · Balanceo de carga           | Aceptada                   |
+| [ADR-012](docs/adr/ADR-012-balanceo.md)        | D12 · Balanceo de carga           | Aceptada, validada (04/11/2026) |
 | [ADR-013](docs/adr/ADR-013-capacidad-y-costos.md)       | D13 · Capacidad y costos          | Aceptada con mediciones    |
 | [ADR-014](docs/adr/ADR-014-pagos-mails-y-orden-de-la-compra.md) | Adicional · Simulador de pagos, mails y orden de la compra | Aceptada |
 | [ADR-015](docs/adr/ADR-015-claves-del-token-y-cuenta-de-administrador.md) | Adicional · Claves del token, administrador y contraseñas | Aceptada |
@@ -91,6 +91,8 @@ No hace falta crear un `.env`: todas las variables tienen valores por defecto pa
 
 | Qué | Dónde |
 |---|---|
+| Tienda y panel de administración (entrada por el gateway) | http://localhost:8080; el panel, en http://localhost:8080/panel |
+| Administrador local | `admin@fav.example` / `cambiar-admin-local` (`ADMIN_EMAIL` y `ADMIN_PASSWORD`) |
 | Gateway (API) | http://localhost:8080 |
 | Prometheus (métricas) | http://localhost:9090 |
 | Grafana (tablero, sin iniciar sesión) | http://localhost:3000 |
@@ -171,5 +173,5 @@ Los adaptadores de base de datos dan 0 % en esa medición porque sus tests son d
 | ------------------------------ | ----------------------------------------------------------------------------------------------- | -------- |
 | 1 · Diseño y contrato con mock | README, SPEC, ARCHITECTURE, diagramas, límites de los servicios, contrato y ADR D1, D3, D5 y D8 | Entregada |
 | 2 · Dominio propio de punta a punta (23/10) | Servicios funcionando, capacidad compartida, logs y traza, más ADR | Entregada |
-| Presentación grupal (11 o 13/11) | Frontend, autenticación, tres servicios, capacidad en la nube, mensajería, búsqueda y caché | En curso. Listos: los cuatro servicios, mensajería, búsqueda, caché y el despliegue en Azure. Falta la integración con el gimnasio real |
+| Presentación grupal (11 o 13/11) | Frontend, autenticación, tres servicios, capacidad en la nube, mensajería, búsqueda y caché | Realizada. Quedó pendiente la integración con el gimnasio real (ARCHITECTURE §15) |
 | Defensa individual | Tests de contrato y carga, balanceo, caída controlada, tablero y alerta | En curso. Listos: tablero y alertas en local, prueba de carga ([ADR-013](docs/adr/ADR-013-capacidad-y-costos.md)) y ensayo de caídas ([POSTMORTEM](docs/POSTMORTEM.md)) |
