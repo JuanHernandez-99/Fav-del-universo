@@ -55,6 +55,25 @@ type RegistroLog struct {
 
 func (RegistroLog) TableName() string { return "app_logs" }
 
+// claveUsuario guarda en el contexto quién hizo el pedido (ADR-022). La pone el middleware con lo que manda el
+// gateway después de validar el token; sin token, no hay usuario.
+type claveUsuario struct{}
+
+type usuarioDelPedido struct{ id, email string }
+
+// ConUsuario agrega al contexto el usuario del pedido. Sin id ni email devuelve el mismo contexto.
+func ConUsuario(ctx context.Context, id, email string) context.Context {
+	if id == "" && email == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, claveUsuario{}, usuarioDelPedido{id: id, email: email})
+}
+
+func usuarioDe(ctx context.Context) usuarioDelPedido {
+	u, _ := ctx.Value(claveUsuario{}).(usuarioDelPedido)
+	return u
+}
+
 // IniciarLogsMySQL suma la escritura en app_logs al logger por defecto. Se llama después de ConfigurarLogs.
 // Devuelve la función que, al apagar, guarda lo pendiente con un tiempo máximo.
 func IniciarLogsMySQL(servicio, instancia string) func() {
@@ -326,6 +345,16 @@ func (m manejadorMySQL) registro(ctx context.Context, r slog.Record) RegistroLog
 	}
 	for _, clave := range []string{"correlation_id", "servicio", "instancia"} {
 		delete(atributos, clave)
+	}
+	// Quién hizo el pedido va en todas sus líneas, para buscar en Grafana por email o usuario (ADR-022). Si la
+	// línea ya trae esos datos (por ejemplo, el email de un invitado), se respetan.
+	if u := usuarioDe(ctx); u.id != "" || u.email != "" {
+		if _, esta := atributos["usuario_id"]; !esta && u.id != "" {
+			atributos["usuario_id"] = u.id
+		}
+		if _, esta := atributos["email"]; !esta && u.email != "" {
+			atributos["email"] = u.email
+		}
 	}
 	if len(trackID) > largoMaxTrackID {
 		trackID = trackID[:largoMaxTrackID]
