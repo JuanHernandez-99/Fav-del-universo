@@ -51,7 +51,9 @@ Para cada uno: generá tráfico antes y durante (una compra como invitado por tr
 7. **Memcached caído:** la tienda responde igual desde Mongo; `CacheNoDisponible`.
 8. **Elasticsearch caído:** la búsqueda por texto da error claro; navegar por categoría sigue.
 9. **mysql-logs caído:** las compras siguen respondiendo (ADR-020: ~31 ms); `logs_descartados_total` sube.
-10. **Entradas inválidas y abuso** (contra el gateway y la capacidad publicada con `X-API-Key: clave-grupo-proveedores`): sin clave → 401; clave del gimnasio en `POST /v1/pedidos` → 401; cuerpo inválido → 400/422; misma `Idempotency-Key` dos veces → un solo pedido; ráfaga por encima del límite → 429. Referencia: `node gateway/pruebas/errores.mjs`.
+10. **Entradas inválidas y abuso** (contra el gateway y la capacidad publicada): sin clave → 401; clave del gimnasio en `POST /v1/pedidos` → 401; cuerpo inválido → 400/422; misma `Idempotency-Key` dos veces → un solo pedido; ráfaga por encima del límite → 429. Referencia: `node gateway/pruebas/errores.mjs`.
+    - **Claves:** las que usa el sistema levantado salen del `.env` de la raíz y, si no están ahí, de los valores por defecto (`clave-grupo-proveedores` y `clave-grupo-gimnasio`). Cargalas en variables **sin mostrarlas** (nunca las escribas en el informe):
+      `export CAPACIDAD_API_KEY=$(grep -s '^CAPACIDAD_API_KEY=' .env | cut -d= -f2- | tr -d '\r"'); export CAPACIDAD_API_KEY=${CAPACIDAD_API_KEY:-clave-grupo-proveedores}` y lo mismo con `CAPACIDAD_API_KEY_GIMNASIO` (por defecto `clave-grupo-gimnasio`). `errores.mjs` ya toma `CAPACIDAD_API_KEY` del entorno.
 11. **Concurrencia:** varias compras simultáneas de la última unidad de una variante: solo una puede reservar; el stock nunca queda negativo.
 
 ## Informe
