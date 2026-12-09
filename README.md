@@ -125,7 +125,7 @@ Cómo probar Inventario: [`services/inventario/README.md`](services/inventario/R
 | Punta a punta | `gateway/pruebas/tienda.mjs`, `errores.mjs` | Con el sistema levantado |
 | Carga | `loadtest/` (k6) | Resultados en [ADR-013](docs/adr/ADR-013-capacidad-y-costos.md) |
 
-**Cobertura de los unitarios** en los paquetes con reglas de negocio, medida el 09/12/2026 con `go test -cover ./...`, sin las dependencias de integración:
+**Cobertura de los unitarios.** Objetivo: **70 %** en los paquetes con reglas de negocio (dominio y aplicación). Medida el 09/12/2026 con `go test -cover ./...`, sin las dependencias de integración:
 
 | Servicio | Paquete | Cobertura |
 |---|---|---|
@@ -134,7 +134,7 @@ Cómo probar Inventario: [`services/inventario/README.md`](services/inventario/R
 | Catálogo | `service` · `modelo` | 65,9 % · 43,5 % |
 | Usuarios | `service` | 89,5 % |
 
-Los adaptadores de base de datos dan 0 % en esa medición porque sus tests son de integración y se saltean sin la base.
+Inventario y Catálogo todavía no llegan al objetivo. Los adaptadores de base de datos dan 0 % en esa medición porque sus tests son de integración y se saltean sin la base.
 
 ## Ramas e integración
 
@@ -142,7 +142,7 @@ Los adaptadores de base de datos dan 0 % en esa medición porque sus tests son d
 - **`development`**: integra el trabajo en curso.
 - **Una rama por tema** (`feat/…`, `fix/…`, `docs/…`), que entra a `development` por pull request. `development` entra a `main` por pull request cuando está estable, y recién ahí se despliega ([`desplegar/README.md`](desplegar/README.md)).
 - **Integración continua** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml), desde el 09/12/2026): en cada push y pull request corre los tests de Go (unitarios e integración, con MySQL, Mongo, Memcached y Elasticsearch reales), los del frontend y una prueba de punta a punta con el sistema completo levantado con Docker Compose.
-- **Revisión:** hasta el 11/11/2026 los pull requests se integraron sin una aprobación registrada en GitHub. **[?]** cómo se revisan de acá en adelante.
+- **Revisión:** hasta el 11/11/2026 los pull requests se integraron sin una aprobación registrada en GitHub. Desde el 09/12/2026, para entrar a `main` el CI tiene que estar en verde.
 
 ## Estructura del repositorio
 
