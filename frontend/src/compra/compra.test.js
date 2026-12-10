@@ -81,6 +81,12 @@ describe('explicar un error', () => {
     expect(explicarError({ codigo: 'STOCK_INSUFICIENTE' }).volverAlCarrito).toBe(true);
   });
 
+  it('el límite de pedidos del gateway se explica y se puede reintentar', () => {
+    const r = explicarError({ estado: 429, codigo: 'LIMITE_EXCEDIDO' });
+    expect(r.mensaje).toMatch(/demasiados intentos/);
+    expect(r.reintentable).toBe(true);
+  });
+
   it('un error de red se puede reintentar', () => {
     expect(explicarError({ estado: 0 }).reintentable).toBe(true);
   });

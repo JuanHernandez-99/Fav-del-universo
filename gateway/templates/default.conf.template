@@ -81,6 +81,14 @@ include /etc/nginx/proxy-confiable/*.conf;
 limit_req_zone $http_x_api_key zone=por_grupo:10m rate=60r/m;
 # Límite por IP en registro e inicio de sesión: frena los intentos masivos de adivinar contraseñas (ADR-015).
 limit_req_zone $binary_remote_addr zone=por_ip_sesion:10m rate=30r/m;
+# Límites por IP de la tienda y de las compras: frenan a un bot o un script, no a una persona. Valores en
+# LIMITE_TIENDA y LIMITE_COMPRAS (compose); para una prueba de carga desde una sola IP se suben (loadtest/README).
+#   Tienda: abrir un listado o una ficha son 2 pedidos (productos + disponibilidad); 20 por segundo por IP,
+#   con ráfagas de 40, deja margen a varias personas detrás de la misma IP (una casa, un wifi público).
+#   Compras: comprar y cancelar, que reservan y liberan stock; una persona hace pocas por minuto (por defecto 20,
+#   ráfagas de 10). "Mis compras" es una lectura y va con la tienda.
+limit_req_zone $binary_remote_addr zone=por_ip_tienda:10m rate=${LIMITE_TIENDA};
+limit_req_zone $binary_remote_addr zone=por_ip_compras:10m rate=${LIMITE_COMPRAS};
 limit_req_status 429;
 
 # Log de acceso en JSON, con el track id y la réplica que atendió cada pedido (upstream_addr). Queda en stdout:
@@ -228,6 +236,7 @@ server {
     # Tienda: productos publicados y si hay stock (HU-01). Públicas: no pasan los encabezados de identidad.
     # Estas rutas exactas ganan sobre /catalogo/ y /inventario/, que siguen siendo solo de administrador.
     location ~ ^/catalogo/v1/tienda/productos(/[^/]+)?$ {
+        limit_req zone=por_ip_tienda burst=40 nodelay;
         proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_set_header X-Correlation-Id $correlacion;
@@ -239,6 +248,7 @@ server {
     }
 
     location = /inventario/v1/disponibilidad {
+        limit_req zone=por_ip_tienda burst=40 nodelay;
         proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_set_header X-Correlation-Id $correlacion;
@@ -250,7 +260,17 @@ server {
 
     # Tienda: se puede comprar sin cuenta, así que el token es opcional. Si viene, tiene que ser válido.
     # "Mis compras" sin token la rechaza Ventas (HU-14.2).
-    location ~ ^/ventas/v1/(compras|compras/[^/]+/cancelar|mis-compras|mis-compras/[^/]+)$ {
+    location ~ ^/ventas/v1/(compras|compras/[^/]+/cancelar)$ {
+        limit_req zone=por_ip_compras burst=10 nodelay;
+        auth_request /_auth/opcional;
+        include /etc/nginx/snippets/identidad.conf;
+        rewrite ^/ventas/(.*)$ /$1 break;
+        proxy_pass http://ventas;
+    }
+
+    # "Mis compras" es una lectura: lleva el límite de la tienda, no el de comprar.
+    location ~ ^/ventas/v1/(mis-compras|mis-compras/[^/]+)$ {
+        limit_req zone=por_ip_tienda burst=40 nodelay;
         auth_request /_auth/opcional;
         include /etc/nginx/snippets/identidad.conf;
         rewrite ^/ventas/(.*)$ /$1 break;

@@ -5,7 +5,7 @@ Punto de entrada único del sistema: valida el token, rutea a los servicios y co
 > Estado: **funcionando**: nginx valida el token, rutea, balancea y limita el tráfico ([ADR-016](../docs/adr/ADR-016-validacion-del-token-en-el-gateway.md), [ADR-012](../docs/adr/ADR-012-balanceo.md)).
 
 - Valida la firma y el vencimiento del JWT **sin llamar a Usuarios**, con njs (`njs/jwt.js`), descarta los encabezados de identidad que vengan del cliente y reenvía `X-User-Id`, `X-User-Email` y `X-User-Role` a los servicios ([ADR-001](../docs/adr/ADR-001-limites-de-los-servicios.md)).
-- Aplica límite de pedidos (*rate limiting*), también por grupo externo que usa la capacidad compartida.
+- Aplica límite de pedidos (*rate limiting*): por grupo en la capacidad compartida, y por IP en el inicio de sesión, la tienda y las compras (`LIMITE_TIENDA`, `LIMITE_COMPRAS`). Detalle y valores en ADR-005.
 - Valida la clave `X-API-Key` de los grupos externos y rutea `GET /v1/productos` a Catálogo, `GET /v1/disponibilidad` a Inventario, y `POST /v1/pedidos` y `GET /v1/pedidos/{id}` a Ventas ([ADR-008](../docs/adr/ADR-008-contrato-propio.md)).
 - Recibe el aviso de pago de Mercado Pago y lo reenvía a Ventas.
 - Deja pasar sin token la lectura de la tienda: `/catalogo/v1/tienda/productos` y `/inventario/v1/disponibilidad`. El resto de `/catalogo/` e `/inventario/` sigue siendo solo de administrador.

@@ -96,6 +96,8 @@ export function explicarError(error) {
       return { mensaje: 'Alguna prenda ya no está en la tienda. No se reservó nada.', volverAlCarrito: true };
     case 'PAGO_NO_DISPONIBLE':
       return { mensaje: 'Mercado Pago no responde en este momento. Probá de nuevo en un rato o elegí transferencia.', reintentable: true };
+    case 'LIMITE_EXCEDIDO':
+      return { mensaje: 'Hubo demasiados intentos seguidos. No se te cobró nada: esperá un minuto y probá de nuevo.', reintentable: true };
     case 'NO_AUTENTICADO':
       return { mensaje: 'Tu sesión venció. Ingresá de nuevo o comprá sin cuenta.', sesionVencida: true };
     default:
