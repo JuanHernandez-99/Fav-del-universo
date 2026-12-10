@@ -237,7 +237,7 @@ Se simula un **pico de demanda** como los que describe el cliente (cambio de tem
 - **Local:** todo se levanta con un solo comando mediante Docker Compose, en cualquier computadora con Docker y sin configuración manual: frontend, gateway, los cuatro servicios (Inventario y Catálogo con dos réplicas), MongoDB, cuatro MySQL (Inventario, Ventas, Usuarios y logs), RabbitMQ, Memcached, Elasticsearch y las herramientas de observabilidad. Los secretos van en un archivo `.env` que no se sube al repositorio, y las claves del token las genera `usuarios-init` en volúmenes de Docker (ADR-015).
 - **Balanceo:** **Inventario** y **Catálogo** tienen 2 réplicas cada uno (`deploy.replicas`), detrás de un gateway nginx con round robin y verificación pasiva ([ADR-012](adr/ADR-012-balanceo.md), D12).
 - **Estado actual del Compose:** gateway, Inventario ×2 y su MySQL, Catálogo ×2 y su MongoDB (con `catalogo-init`, que prepara la base), Elasticsearch, Memcached, Ventas y su MySQL, RabbitMQ, Mailpit, Usuarios y su MySQL (con `usuarios-init`, que genera las claves del token), simulador de Mercado Pago, mock del gimnasio, `mysql-logs` (con `mysql-logs-init`, que aplica sus migraciones), Prometheus, Alertmanager y Grafana.
-- **Nube:** una VM de Azure con el mismo Docker Compose, detrás de Caddy con HTTPS. Desde internet solo se llega a la tienda, el panel, la capacidad publicada y la página de pago simulada ([`desplegar/README.md`](../desplegar/README.md)).
+- **Nube:** una VM de Azure con el mismo Docker Compose, detrás de Caddy con HTTPS. Desde internet solo se llega a la tienda, el panel, la capacidad publicada y la página de pago simulada (**[ADR-022](adr/ADR-022-despliegue-en-la-nube.md)**, [`desplegar/README.md`](../desplegar/README.md)).
 
 ## 13. Estructura del repositorio
 
@@ -265,7 +265,7 @@ Se simula un **pico de demanda** como los que describe el cliente (cambio de tem
 │   │   └── estados.png
 │   ├── adr/
 │   │   ├── ADR-000-plantilla.md
-│   │   └── ADR-001 … ADR-021   # D1 a D13 y las decisiones adicionales
+│   │   └── ADR-001 … ADR-022   # D1 a D13 y las decisiones adicionales
 │   └── contracts/
 │       ├── README.md
 │       ├── catalogo-pedidos-v1.openapi.yaml   # capacidad publicada
@@ -349,6 +349,7 @@ services/inventario/            # hexagonal
 | [ADR-019](adr/ADR-019-cache-con-memcached.md)      | D7 · Caché con Memcached          | Aceptada; vencimiento de 30 min configurable (09/12) |
 | [ADR-020](adr/ADR-020-logs-y-track-id-modelo-catedra.md) | D11 · Logs en MySQL y track id | Aceptada · implementada en local y en la nube |
 | [ADR-021](adr/ADR-021-busqueda-de-logs-por-cliente.md) | D11 · Búsqueda de logs por cliente (amplía ADR-020) | Aceptada · validada en local |
+| [ADR-022](adr/ADR-022-despliegue-en-la-nube.md) | Adicional · Despliegue en la nube | Aceptada · desplegada |
 
 ### Tecnologías respecto de las usadas en clase
 

@@ -1,6 +1,6 @@
 # Despliegue en la nube
 
-Una VM Linux con Docker Compose. Se usa el `docker-compose.yml` local más [`docker-compose.cloud.yml`](../docker-compose.cloud.yml), que:
+Una VM Linux con Docker Compose; la decisión y sus alternativas están en [ADR-022](../docs/adr/ADR-022-despliegue-en-la-nube.md). Se usa el `docker-compose.yml` local más [`docker-compose.cloud.yml`](../docker-compose.cloud.yml), que:
 
 - **Puertos:** cierra los puertos y deja a Caddy como única entrada (80 y 443, con HTTPS).
 - **Secretos:** los exige, sin valores por defecto.
