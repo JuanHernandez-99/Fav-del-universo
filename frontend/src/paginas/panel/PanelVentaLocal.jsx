@@ -104,9 +104,11 @@ export default function PanelVentaLocal() {
   const elegir = (producto, variante) => {
     setRegistrada(null);
     setError('');
-    setLineas((actuales) => (actuales.length >= MAXIMO_LINEAS && !actuales.some((l) => l.varianteId === variante.varianteId)
-      ? actuales
-      : agregar(actuales, { varianteId: variante.varianteId, nombre: producto.nombre, talle: variante.talle, color: variante.color })));
+    if (lineas.length >= MAXIMO_LINEAS && !lineas.some((l) => l.varianteId === variante.varianteId)) {
+      setError(`Una venta admite hasta ${MAXIMO_LINEAS} variantes distintas: más es venta por mayor y se trata directo con FAV (RN-13).`);
+      return;
+    }
+    setLineas((actuales) => agregar(actuales, { varianteId: variante.varianteId, nombre: producto.nombre, talle: variante.talle, color: variante.color }));
   };
 
   const registrar = async (e) => {

@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useCarrito } from '../carrito/contexto.jsx';
-import { calcularSubtotal, sePuedeComprar } from '../carrito/carrito.js';
+import { calcularSubtotal, MAXIMO_VARIANTES, sePuedeComprar, superaMaximo } from '../carrito/carrito.js';
 import { useRevision } from '../carrito/useRevision.js';
 import { formatearPrecio } from '../dominio.js';
 import FotoPrenda from '../componentes/FotoPrenda.jsx';
@@ -75,6 +75,12 @@ export default function Carrito() {
             El total se calcula al comprar, según el medio de pago. El carrito no aparta las prendas: se reservan cuando comprás.
           </p>
           {hayCambioDePrecio && <p className="carrito-resumen-nota">Actualizamos los precios que cambiaron.</p>}
+          {superaMaximo(revisados) && (
+            <p className="carrito-aviso" role="alert">
+              Una compra admite hasta {MAXIMO_VARIANTES} prendas distintas (talle y color) y tu carrito tiene {revisados.length}.
+              Para compras por mayor, <Link to="/politica-de-cambios">contactá a FAV</Link>.
+            </p>
+          )}
           {listo
             ? <Link to="/comprar" className="boton boton-ancho">Comprar</Link>
             : <button type="button" className="boton boton-ancho" disabled>{revisando ? 'Revisando el stock…' : 'Revisá tu carrito'}</button>}

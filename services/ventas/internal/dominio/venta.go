@@ -68,7 +68,8 @@ func (m Medio) Vigencia() time.Duration {
 	return 48 * time.Hour
 }
 
-// MaxItems es el límite por reserva que impone Inventario (ADR-008).
+// MaxItems es el máximo de variantes distintas por venta (RN-13): más es venta por mayor y se trata directo con FAV.
+// Coincide con el límite por reserva de Inventario.
 const MaxItems = 20
 
 // Item es una línea de la venta, con la copia de los datos del catálogo al momento de vender:
