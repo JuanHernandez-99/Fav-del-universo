@@ -12,7 +12,7 @@
     "from": "now-7d",
     "to": "now"
   },
-  "description": "Logs de los servicios guardados en mysql-logs (ADR-020). Para encontrar lo que hizo un cliente, escribir su email, su id de usuario o el id de una venta en \"Buscar\" (ADR-022) y tocar un track id. Para seguir un pedido, pegar su track id (X-Correlation-Id de la respuesta).",
+  "description": "Logs de los servicios guardados en mysql-logs (ADR-020). Para encontrar lo que hizo un cliente, escribir su email, su id de usuario o el id de una venta en \"Buscar\" (ADR-021) y tocar un track id. Para seguir un pedido, pegar su track id (X-Correlation-Id de la respuesta).",
   "links": [
     {
       "title": "FAV · Estado general",

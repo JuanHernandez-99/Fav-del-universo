@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// El middleware pasa al contexto la identidad que manda el gateway, para que las líneas de log la lleven (ADR-022).
+// El middleware pasa al contexto la identidad que manda el gateway, para que las líneas de log la lleven (ADR-021).
 func TestMiddlewarePoneElUsuarioDelGatewayEnElContexto(t *testing.T) {
 	var visto usuarioDelPedido
 	h := Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { visto = usuarioDe(r.Context()) }))

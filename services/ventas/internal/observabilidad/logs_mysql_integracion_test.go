@@ -19,7 +19,7 @@ import (
 
 const (
 	esquemaLogs   = "../../../../observabilidad/mysql-logs/001_app_logs.sql"
-	migracionLogs = "../../../../observabilidad/mysql-logs-init/001_busqueda.sql" // ADR-022
+	migracionLogs = "../../../../observabilidad/mysql-logs-init/001_busqueda.sql" // ADR-021
 )
 
 func TestLogsMySQLGuardaLaLineaConSuTrackID(t *testing.T) {
@@ -54,7 +54,7 @@ func TestLogsMySQLGuardaLaLineaConSuTrackID(t *testing.T) {
 	cfgLectura := cfg.Clone()
 	cfgLectura.ParseTime = true
 	lectura := abrir(t, cfgLectura.FormatDSN())
-	// Las columnas de búsqueda salen de los atributos (ADR-022): el email, en minúsculas.
+	// Las columnas de búsqueda salen de los atributos (ADR-021): el email, en minúsculas.
 	var email, usuario, venta string
 	if err := lectura.QueryRow(`SELECT email, usuario_id, venta_id FROM app_logs WHERE track_id = ? AND email = ?`,
 		trackID, "raul@fav.example").Scan(&email, &usuario, &venta); err != nil {

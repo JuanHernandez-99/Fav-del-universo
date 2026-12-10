@@ -9,7 +9,7 @@
 
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido, sin confirmar.
 
-> **Actualización 09/12/2026 (identidad):** el gateway también vacía `X-User-Id`, `X-User-Email` y `X-User-Role` en las rutas que no validan el token (por ejemplo, `/v1/productos`). Antes, en esas rutas un encabezado inventado por el cliente llegaba al servicio y, desde [ADR-022](ADR-022-busqueda-de-logs-por-cliente.md), habría quedado en los logs (`gateway/templates/default.conf.template`). En la nube, los puertos de los servicios no se publican, y `desplegar/verificar.sh` comprueba que estén cerrados.
+> **Actualización 09/12/2026 (identidad):** el gateway también vacía `X-User-Id`, `X-User-Email` y `X-User-Role` en las rutas que no validan el token (por ejemplo, `/v1/productos`). Antes, en esas rutas un encabezado inventado por el cliente llegaba al servicio y, desde [ADR-021](ADR-021-busqueda-de-logs-por-cliente.md), habría quedado en los logs (`gateway/templates/default.conf.template`). En la nube, los puertos de los servicios no se publican, y `desplegar/verificar.sh` comprueba que estén cerrados.
 
 > **Actualización 09/12/2026:** la tabla de rutas suma `/v1/disponibilidad` y `/v1/pedidos/{id}` de la capacidad publicada (contratos 1.1.0 y 1.3.0, ADR-008), que también usan `X-API-Key`.
 

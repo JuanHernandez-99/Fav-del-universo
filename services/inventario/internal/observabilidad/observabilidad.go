@@ -112,7 +112,7 @@ func Middleware(siguiente http.Handler) http.Handler {
 			id = uuid.NewString()
 		}
 		ctx := ConCorrelationID(r.Context(), id)
-		// Quién hizo el pedido: el gateway lo manda solo en las rutas con token y pisa lo que mande el cliente (ADR-022).
+		// Quién hizo el pedido: el gateway lo manda solo en las rutas con token y pisa lo que mande el cliente (ADR-021).
 		ctx = ConUsuario(ctx, r.Header.Get("X-User-Id"), r.Header.Get("X-User-Email"))
 		w.Header().Set(HeaderCorrelacion, id)
 

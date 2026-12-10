@@ -296,7 +296,7 @@ services:
       timeout: 5s
       retries: 20
 
-  # Migraciones de mysql-logs para volúmenes que ya existen (ADR-022): las aplica una sola vez y termina.
+  # Migraciones de mysql-logs para volúmenes que ya existen (ADR-021): las aplica una sola vez y termina.
   mysql-logs-init:
     image: mysql:8.4
     entrypoint: ["sh", "/migraciones/migrar.sh"]

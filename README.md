@@ -34,7 +34,7 @@ Cuatro microservicios en **Go**, cada uno con su propia base de datos, detrás d
 | API Gateway | Punto de entrada: autenticación, ruteo y control de tráfico | —             | [`gateway`](gateway)                         |
 | Frontend    | Tienda y panel de administración                            | —             | [`frontend`](frontend)                       |
 
-Detalle, diagramas, comunicaciones y comportamiento ante fallas: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Pasos para la demo: [`docs/GUION-DEMO.md`](docs/GUION-DEMO.md).
+Detalle, diagramas, comunicaciones y comportamiento ante fallas: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Integración con otros grupos
 
@@ -70,7 +70,7 @@ El grupo del gimnasio también nos consume: con su propia clave ve el catálogo 
 | [ADR-010](docs/adr/ADR-010-resiliencia.md)              | D10 · Resiliencia                 | Aceptada                   |
 | [ADR-011](docs/adr/ADR-011-observabilidad.md)           | D11 · Observabilidad              | Aceptada; trazas y logs reemplazados por ADR-020 |
 | [ADR-020](docs/adr/ADR-020-logs-y-track-id-modelo-catedra.md) | D11 · Logs en MySQL y track id (modelo de la cátedra) | Aceptada |
-| [ADR-022](docs/adr/ADR-022-busqueda-de-logs-por-cliente.md) | D11 · Búsqueda de logs por cliente | Aceptada |
+| [ADR-021](docs/adr/ADR-021-busqueda-de-logs-por-cliente.md) | D11 · Búsqueda de logs por cliente | Aceptada |
 | [ADR-012](docs/adr/ADR-012-balanceo.md)        | D12 · Balanceo de carga           | Aceptada, validada (04/11/2026) |
 | [ADR-013](docs/adr/ADR-013-capacidad-y-costos.md)       | D13 · Capacidad y costos          | Aceptada con mediciones    |
 | [ADR-014](docs/adr/ADR-014-pagos-mails-y-orden-de-la-compra.md) | Adicional · Simulador de pagos, mails y orden de la compra | Aceptada |

@@ -94,7 +94,7 @@ proxy_set_header Connection "";
 proxy_set_header Host $host;
 proxy_set_header X-Correlation-Id $correlacion;
 # La identidad solo la pone el gateway después de validar el token (identidad.conf). En las rutas que no definen
-# sus encabezados, lo que mande el cliente en X-User-* se vacía: si no, quedaría en los logs (ADR-022).
+# sus encabezados, lo que mande el cliente en X-User-* se vacía: si no, quedaría en los logs (ADR-021).
 proxy_set_header X-User-Id "";
 proxy_set_header X-User-Email "";
 proxy_set_header X-User-Role "";

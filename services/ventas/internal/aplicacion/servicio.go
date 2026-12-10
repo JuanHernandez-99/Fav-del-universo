@@ -132,7 +132,7 @@ func (s *Servicio) crearConReserva(ctx context.Context, clave, huella string, ba
 	if !repetida {
 		atributos := []any{"venta_id", v.ID, "canal", v.Canal, "medio", v.Medio, "total", v.Total, "reserva_id", v.ReservaID}
 		if v.Email != "" {
-			// El del comprador, también si es invitado: así se encuentra la compra en Grafana por su email (ADR-022).
+			// El del comprador, también si es invitado: así se encuentra la compra en Grafana por su email (ADR-021).
 			atributos = append(atributos, "email", v.Email)
 		}
 		slog.InfoContext(ctx, "venta creada", atributos...)

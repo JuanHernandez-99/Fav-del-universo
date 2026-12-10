@@ -6,7 +6,7 @@
 >
 > El alcance funcional (reglas, historias y casos de uso) está en [`SPEC.md`](../SPEC.md). Las decisiones se justifican en [`docs/adr/`](adr/).
 >
-> **Cambios en 0.9:** se corrige lo que no coincidía con el código: datos de Inventario (§4), reconstrucción del índice (§5), caída del motor de búsqueda (§8), carpetas (§13) y estados de los ADR (§14). Se suman los pendientes abiertos de los ADR (§15) y se describen los diagramas actualizados (§2 y §3). Búsqueda de logs por cliente (ADR-022, §10).
+> **Cambios en 0.9:** se corrige lo que no coincidía con el código: datos de Inventario (§4), reconstrucción del índice (§5), caída del motor de búsqueda (§8), carpetas (§13) y estados de los ADR (§14). Se suman los pendientes abiertos de los ADR (§15) y se describen los diagramas actualizados (§2 y §3). Búsqueda de logs por cliente (ADR-021, §10).
 >
 > **Cambios en 0.8:** se actualiza lo implementado: caché con Memcached, búsqueda con Elasticsearch, frontend, logs en MySQL con track id y despliegue en Azure. Se corrigen las referencias a lo que ya no está pendiente.
 >
@@ -218,7 +218,7 @@ Si algo se cae, lo demás tiene que seguir funcionando y tiene que poder saberse
 
 El estado de una operación tiene que poder entenderse sin revisar cada componente a mano (**[ADR-011](adr/ADR-011-observabilidad.md), D11**).
 
-**Implementado en los cuatro servicios y el gateway:** logs JSON por stdout con `servicio`, `instancia` y `correlation_id` (el track id, que viaja en cada llamada HTTP y en cada evento); las líneas de INFO o más de los servicios también van a la tabla `app_logs` de `mysql-logs`, y en Grafana el tablero "FAV · Logs" muestra todo lo de un track id: una compra se ve desde los precios en Catálogo hasta el pago, la confirmación en Inventario y los mails (**[ADR-020](adr/ADR-020-logs-y-track-id-modelo-catedra.md)**). También se busca la actividad de un cliente por su email, su id de usuario o el id de una venta, en los últimos 7 días (**[ADR-022](adr/ADR-022-busqueda-de-logs-por-cliente.md)**); log de acceso del gateway, solo en stdout, con la réplica que atendió; métricas Prometheus (`:9090`) con una serie por réplica y 15 días de historial; tablero en Grafana (`:3000`); 14 alertas que Alertmanager avisa por mail, a Mailpit en local. **Falta:** el destino real de las alertas en la nube. Así se cubren los requisitos:
+**Implementado en los cuatro servicios y el gateway:** logs JSON por stdout con `servicio`, `instancia` y `correlation_id` (el track id, que viaja en cada llamada HTTP y en cada evento); las líneas de INFO o más de los servicios también van a la tabla `app_logs` de `mysql-logs`, y en Grafana el tablero "FAV · Logs" muestra todo lo de un track id: una compra se ve desde los precios en Catálogo hasta el pago, la confirmación en Inventario y los mails (**[ADR-020](adr/ADR-020-logs-y-track-id-modelo-catedra.md)**). También se busca la actividad de un cliente por su email, su id de usuario o el id de una venta, en los últimos 7 días (**[ADR-021](adr/ADR-021-busqueda-de-logs-por-cliente.md)**); log de acceso del gateway, solo en stdout, con la réplica que atendió; métricas Prometheus (`:9090`) con una serie por réplica y 15 días de historial; tablero en Grafana (`:3000`); 14 alertas que Alertmanager avisa por mail, a Mailpit en local. **Falta:** el destino real de las alertas en la nube. Así se cubren los requisitos:
 
 - **Logs estructurados** en todos los servicios y en el gateway, con un identificador de correlación que viaja en cada llamada y en cada evento. Permite seguir una compra de punta a punta. El token nunca se escribe en los logs.
 - **Métricas** por servicio: pedidos por endpoint y código de estado (incluidos 4xx y 5xx), latencia, fallas de cada dependencia, mensajes en la DLQ, aciertos de caché y estado de cada réplica.
@@ -264,7 +264,7 @@ Se simula un **pico de demanda** como los que describe el cliente (cambio de tem
 │   │   └── estados.png
 │   ├── adr/
 │   │   ├── ADR-000-plantilla.md
-│   │   └── ADR-001 … ADR-022   # D1 a D13 y las decisiones adicionales
+│   │   └── ADR-001 … ADR-021   # D1 a D13 y las decisiones adicionales
 │   └── contracts/
 │       ├── README.md
 │       ├── catalogo-pedidos-v1.openapi.yaml   # capacidad publicada
@@ -341,7 +341,7 @@ services/inventario/            # hexagonal
 | [ADR-010](adr/ADR-010-resiliencia.md)              | D10 · Resiliencia                 | Aceptada · Entrega 2                                 |
 | [ADR-011](adr/ADR-011-observabilidad.md)           | D11 · Observabilidad              | Aceptada en métricas, tablero y alertas; trazas y logs reemplazados por ADR-020 |
 | [ADR-020](adr/ADR-020-logs-y-track-id-modelo-catedra.md) | D11 · Logs en MySQL y track id | Aceptada · implementada en local y en la nube |
-| [ADR-022](adr/ADR-022-busqueda-de-logs-por-cliente.md) | D11 · Búsqueda de logs por cliente (amplía ADR-020) | Aceptada · validada en local |
+| [ADR-021](adr/ADR-021-busqueda-de-logs-por-cliente.md) | D11 · Búsqueda de logs por cliente (amplía ADR-020) | Aceptada · validada en local |
 | [ADR-012](adr/ADR-012-balanceo.md)        | D12 · Balanceo de carga           | Aceptada · Entrega 2, validada el 04/11/2026         |
 | [ADR-013](adr/ADR-013-capacidad-y-costos.md)       | D13 · Capacidad y costos          | Aceptada con mediciones                              |
 | [ADR-014](adr/ADR-014-pagos-mails-y-orden-de-la-compra.md) | Adicional · Simulador de pagos, mails y orden de la compra | Aceptada |
@@ -398,7 +398,7 @@ Lo que sabemos que no está o no funciona del todo. Se declara para la presentac
 | Encabezados de identidad | Los servicios confían en `X-User-*`, así que sus puertos no pueden quedar abiertos. Resuelto en la nube: el compose no los publica y `desplegar/verificar.sh` lo comprueba | ADR-016 |
 | Integración con el gimnasio | Contrato real aplicado, pero probada solo contra el mock local: falta su URL pública, su clave y la prueba conjunta. Una reposición `REQUIERE_REVISION` no se puede resolver desde el sistema | ADR-018 |
 | Mercado Pago simulado | El adaptador no se probó contra la API real; los mails van a Mailpit | ADR-014 |
-| Observabilidad | Alertas probadas solo en local, con aviso a Mailpit; una falla puede avisar varias veces. Sin tiempos por llamada: el tablero muestra cuánto pasó entre las líneas de un track id, no cuánto tardó cada llamada dentro de un pedido. El gateway no escribe en `app_logs` (su log queda en stdout). Bajo una carga mayor a la que se aguanta, o con `mysql-logs` caído, se descartan líneas de la tabla (quedan en stdout y se cuentan en `logs_descartados_total`). `app_logs` crece sin límite: la retención está pendiente, y desde ADR-022 guarda emails | ADR-011, ADR-020 |
+| Observabilidad | Alertas probadas solo en local, con aviso a Mailpit; una falla puede avisar varias veces. Sin tiempos por llamada: el tablero muestra cuánto pasó entre las líneas de un track id, no cuánto tardó cada llamada dentro de un pedido. El gateway no escribe en `app_logs` (su log queda en stdout). Bajo una carga mayor a la que se aguanta, o con `mysql-logs` caído, se descartan líneas de la tabla (quedan en stdout y se cuentan en `logs_descartados_total`). `app_logs` crece sin límite: la retención está pendiente, y desde ADR-021 guarda emails | ADR-011, ADR-020 |
 | Búsqueda | Sin carga real: el retraso se midió con un administrador. Buscar pendientes recorre la colección | ADR-006 |
 | Caché | Medida en una sola máquina y con 19 productos: la latencia con la base sin límite no fue concluyente. Cualquier cambio vacía toda la caché | ADR-007, ADR-019 |
 | Capacidad y costos | Medida en una notebook, no en la VM: el objetivo se cumple hasta 800 pedidos/s. Se midió con la observabilidad anterior a ADR-020; con la actual solo se repitió la corrida de 600 pedidos/s. La VM es una B2as v2 (ADR-013) | ADR-013 |

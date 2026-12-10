@@ -132,7 +132,7 @@ Para probarlo:
 | Qué | Cómo |
 |---|---|
 | Estado y logs | `docker compose ps`, `docker compose logs -f gateway` |
-| Actualizar el código | `git pull && docker compose up -d --build`. Las migraciones de `mysql-logs` las aplica `mysql-logs-init` solo, sin paso manual (ADR-022) |
+| Actualizar el código | `git pull && docker compose up -d --build`. Las migraciones de `mysql-logs` las aplica `mysql-logs-init` solo, sin paso manual (ADR-021) |
 | Apagar sin perder datos | `docker compose down` (**nunca `-v`**: borra las bases y los certificados) |
 | Dar de baja temporalmente | Desasignar la VM en Azure: deja de cobrar el cómputo; el disco y la IP siguen costando |
 | Cambiar algo y subirlo | Ver la sección 9 |

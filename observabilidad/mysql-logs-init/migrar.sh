@@ -1,5 +1,5 @@
 #!/bin/sh
-# Migraciones de mysql-logs (ADR-022). Lo corre el servicio `mysql-logs-init` del Compose cada vez que se levanta,
+# Migraciones de mysql-logs (ADR-021). Lo corre el servicio `mysql-logs-init` del Compose cada vez que se levanta,
 # después de que mysql-logs está sano. Cada migración se aplica una sola vez: se salta si su columna ya existe.
 # Hace falta porque los scripts de observabilidad/mysql-logs/ solo corren al crear el volumen, y en local y en la
 # VM el volumen ya existe.

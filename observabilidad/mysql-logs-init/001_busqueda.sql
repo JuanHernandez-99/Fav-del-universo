@@ -1,4 +1,4 @@
--- Búsqueda de logs por email, usuario o venta (ADR-022). Columnas calculadas a partir de `atributos`, con índice:
+-- Búsqueda de logs por email, usuario o venta (ADR-021). Columnas calculadas a partir de `atributos`, con índice:
 -- no ocupan lugar en la tabla (VIRTUAL) y la búsqueda no recorre todos los logs. Los servicios no cambian: siguen
 -- insertando las mismas columnas. LEFT evita que un valor largo haga fallar el INSERT de la línea.
 ALTER TABLE app_logs

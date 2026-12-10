@@ -72,7 +72,7 @@ func (s *Servicio) IniciarSesion(ctx context.Context, email, contrasena string) 
 	u, err := s.repo.PorEmail(ctx, email)
 	if errors.Is(err, modelo.ErrUsuarioNoEncontrado) {
 		_ = bcrypt.CompareHashAndPassword(s.hashFalso, []byte(contrasena))
-		// Al comprador se le responde igual en los dos casos; el log sí distingue, para el soporte (ADR-022).
+		// Al comprador se le responde igual en los dos casos; el log sí distingue, para el soporte (ADR-021).
 		slog.WarnContext(ctx, "inicio de sesión fallido", "email", email, "motivo", "no existe la cuenta")
 		return modelo.Sesion{}, modelo.ErrCredenciales
 	}

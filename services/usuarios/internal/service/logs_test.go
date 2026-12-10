@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// Los inicios de sesión dejan rastro con el email, para encontrarlos en Grafana (ADR-022). La contraseña nunca.
+// Los inicios de sesión dejan rastro con el email, para encontrarlos en Grafana (ADR-021). La contraseña nunca.
 func TestInicioDeSesionQuedaEnLosLogsConElEmail(t *testing.T) {
 	var salida bytes.Buffer
 	anterior := slog.Default()

@@ -7,7 +7,7 @@
 | **Decisión de la consigna** | D11 · Observabilidad. Reemplaza la parte de trazas y de dónde se ven los logs de [ADR-011](ADR-011-observabilidad.md) |
 | **Relacionadas** | [ADR-011](ADR-011-observabilidad.md) (métricas, tablero y alertas siguen vigentes), [ADR-005](ADR-005-comunicacion.md) (identificador de correlación y outbox), [ADR-003](ADR-003-persistencia.md) (una base por servicio), [ADR-013](ADR-013-capacidad-y-costos.md) (prueba de carga) |
 
-> **Actualización 09/12/2026:** [ADR-022](ADR-022-busqueda-de-logs-por-cliente.md) amplía esta decisión. Cada línea de un pedido con token suma `usuario_id` y `email`, y "venta creada" suma el email del comprador. `app_logs` tiene columnas calculadas con índice (`email`, `usuario_id`, `venta_id`), que aplica `mysql-logs-init`. En el tablero se puede buscar la actividad de un cliente por email, id de usuario o id de venta (ver §5).
+> **Actualización 09/12/2026:** [ADR-021](ADR-021-busqueda-de-logs-por-cliente.md) amplía esta decisión. Cada línea de un pedido con token suma `usuario_id` y `email`, y "venta creada" suma el email del comprador. `app_logs` tiene columnas calculadas con índice (`email`, `usuario_id`, `venta_id`), que aplica `mysql-logs-init`. En el tablero se puede buscar la actividad de un cliente por email, id de usuario o id de venta (ver §5).
 
 ## Contexto
 
@@ -84,7 +84,7 @@ Con `LOGS_MYSQL_ACTIVO=false`, los logs quedan solo en stdout. Por defecto es `t
 
 - **Datasource MySQL**, con el usuario de solo lectura.
 - **Tablero versionado** ([`fav-logs.json`](../../observabilidad/grafana/tableros/fav-logs.json)):
-  - Variables `track_id` (texto libre), `servicio` y `nivel`. Desde el 09/12/2026 también `buscar` (email, id de usuario o id de venta), con el panel "Actividad del cliente": un track id por fila, el más nuevo arriba; al tocarlo se abre su traza ([ADR-022](ADR-022-busqueda-de-logs-por-cliente.md)). El rango por defecto pasó de 30 minutos a 7 días.
+  - Variables `track_id` (texto libre), `servicio` y `nivel`. Desde el 09/12/2026 también `buscar` (email, id de usuario o id de venta), con el panel "Actividad del cliente": un track id por fila, el más nuevo arriba; al tocarlo se abre su traza ([ADR-021](ADR-021-busqueda-de-logs-por-cliente.md)). El rango por defecto pasó de 30 minutos a 7 días.
   - Una tabla de hasta 500 líneas, con hora en milisegundos, servicio, réplica, nivel, mensaje y atributos.
   - Un gráfico de advertencias y errores por servicio.
   - Con track id muestra todas sus líneas, sin importar el rango de tiempo. Sin track id, las últimas del rango.
@@ -141,7 +141,7 @@ Con `LOGS_MYSQL_ACTIVO=false`, los logs quedan solo en stdout. Por defecto es `t
 
 ## Pendientes
 
-- **Retención de los logs [?].** Hay que borrar lo que tenga más de N días. Se decide después de la presentación. Desde [ADR-022](ADR-022-busqueda-de-logs-por-cliente.md), `app_logs` guarda también emails: sin retención, quedan para siempre.
+- **Retención de los logs [?].** Hay que borrar lo que tenga más de N días. Se decide después de la presentación. Desde [ADR-021](ADR-021-busqueda-de-logs-por-cliente.md), `app_logs` guarda también emails: sin retención, quedan para siempre.
 
 ## Validación (10/11/2026, en local)
 

@@ -1,4 +1,4 @@
-# ADR-022 · Búsqueda de logs por cliente
+# ADR-021 · Búsqueda de logs por cliente
 
 | | |
 |---|---|
