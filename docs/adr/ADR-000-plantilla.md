@@ -2,7 +2,7 @@
 
 > Copiar este archivo como `ADR-XXX-titulo-corto.md`. El número coincide con la decisión de la consigna (ADR-001 = D1, …, ADR-013 = D13); las decisiones adicionales empiezan en ADR-014. Si una decisión se reemplaza, el ADR nuevo toma el número siguiente (por ejemplo, ADR-018 reemplaza a ADR-009, que era D9).
 >
-> El formato sigue la sección 5 de la consigna ([`docs/ENUNCIADO.md`](../ENUNCIADO.md)): por qué se eligió una alternativa, qué otras se evaluaron y qué consecuencias se aceptaron. Si una decisión cambia, no se borra su historia.
+> El formato sigue la sección 5 de la consigna: por qué se eligió una alternativa, qué otras se evaluaron y qué consecuencias se aceptaron. Si una decisión cambia, no se borra su historia.
 >
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido, sin confirmar.
 

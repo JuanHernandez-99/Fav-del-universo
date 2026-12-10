@@ -252,7 +252,6 @@ Se simula un **pico de demanda** como los que describe el cliente (cambio de tem
 ├── desplegar/                  # despliegue en la VM de Azure (Caddy y scripts)
 ├── .github/workflows/ci.yml    # tests de Go y del frontend, y prueba de punta a punta con Compose
 ├── docs/
-│   ├── ENUNCIADO.md            # consigna del TP
 │   ├── ARCHITECTURE.md
 │   ├── POSTMORTEM.md           # ensayo de caídas controladas
 │   ├── diagrams/
