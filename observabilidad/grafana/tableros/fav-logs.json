@@ -657,7 +657,7 @@
     {
       "id": 5,
       "type": "table",
-      "title": "Tiempos del flujo (pegá un track id)",
+      "title": "Tiempos del flujo (elegí un track id)",
       "datasource": {
         "type": "mysql",
         "uid": "mysql-logs"
