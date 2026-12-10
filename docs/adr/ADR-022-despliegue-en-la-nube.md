@@ -63,7 +63,6 @@ Paso a paso: [`desplegar/README.md`](../../desplegar/README.md).
 
 - **[?]** Respaldo de las bases (ADR-003).
 - **[?]** Destino real de las alertas: hoy van a Mailpit (ADR-011).
-- URL y clave reales del gimnasio: hasta tenerlas, se usa el simulador (ADR-018).
 - La capacidad se midió en una notebook, no en la VM (ADR-013).
 
 ## Validación
