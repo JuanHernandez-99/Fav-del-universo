@@ -84,15 +84,15 @@ func (r *repoFalso) ModificarVenta(ctx context.Context, id string, cambio func(*
 	return v, nil
 }
 
-func (r *repoFalso) RegistrarAvisoPago(ctx context.Context, pagoID, ventaID string, cambio func(*dominio.Venta) ([]dominio.TipoTarea, []dominio.Mail, error)) error {
+func (r *repoFalso) RegistrarAvisoPago(ctx context.Context, pagoID, ventaID string, cambio func(*dominio.Venta) ([]dominio.TipoTarea, []dominio.Mail, error)) (procesado bool, err error) {
 	if r.pagos[pagoID] {
-		return nil
+		return false, nil
 	}
 	if _, err := r.ModificarVenta(ctx, ventaID, cambio); err != nil {
-		return err
+		return false, err
 	}
 	r.pagos[pagoID] = true
-	return nil
+	return true, nil
 }
 
 func (r *repoFalso) ProcesarEvento(ctx context.Context, mensajeID, ventaID string, cambio func(*dominio.Venta) ([]dominio.Mail, error)) (bool, error) {
