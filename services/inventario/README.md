@@ -7,7 +7,7 @@ Cuántas unidades hay y dónde: stock por variante y canal (online y físico), r
 | | |
 |---|---|
 | **Base de datos** | MySQL ([ADR-003](../../docs/adr/ADR-003-persistencia.md)). Esquema en [`internal/adaptadores/mysql/sql`](internal/adaptadores/mysql/sql), se aplica al arrancar |
-| **Estilo interno** | Hexagonal: `dominio` → `aplicacion` → `puertos` ← `adaptadores` (http, mysql, gimnasio, procesos) |
+| **Estilo interno** | Hexagonal: `dominio` → `aplicacion` → `puertos` ← `adaptadores` (http, mysql, gimnasio, rabbitmq, procesos) |
 | **Réplicas** | Dos, detrás del gateway (nginx, round robin) |
 | **Operaciones críticas** | Reserva de stock online y transferencia entre stocks: sin sobreventa, sin duplicados, sin stock online negativo |
 
@@ -89,7 +89,7 @@ Los errores siguen RFC 9457 (`application/problem+json`) con un `codigo` estable
 
 - **Logs** JSON en stdout con `servicio`, `instancia` y `correlation_id` (el track id). Los de INFO o más también van a `app_logs` de `mysql-logs` y se ven en Grafana, tablero "FAV · Logs" ([ADR-020](../../docs/adr/ADR-020-logs-y-track-id-modelo-catedra.md)).
 - **Track id:** viaja en las llamadas al gimnasio y en el evento `ReservaVencida`.
-- **Métricas** Prometheus (`http://localhost:9090`): `http_pedidos_total`, `http_duracion_segundos`, `dependencia_llamadas_total`, `circuit_breaker_estado`, `proceso_elementos_total`.
+- **Métricas** Prometheus (`http://localhost:9090`): `http_pedidos_total`, `http_duracion_segundos`, `dependencia_llamadas_total`, `circuit_breaker_estado`, `proceso_elementos_total`, `reposiciones_por_estado`, `reposicion_pendiente_antiguedad_segundos` (ADR-018) y `logs_descartados_total` (ADR-020).
 
 ## Tests
 

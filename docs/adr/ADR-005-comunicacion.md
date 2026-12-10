@@ -49,7 +49,8 @@ ADR-001 fija qué servicios se hablan y dejó abierto si la confirmación de la 
 |---|---|---|
 | Frontend → Gateway → servicios | Síncrona (HTTP/JSON) | El usuario espera la respuesta. |
 | Ventas → Catálogo: precio vigente y datos de la variante | Síncrona | Hace falta para crear la venta (RN-22). |
-| Ventas → Inventario: reservar, liberar, **confirmar** y descontar | Síncrona | Ventas necesita saber el resultado para seguir. **Confirmar pasa a ser síncrono** (ver punto 4). |
+| Ventas → Inventario: reservar | Síncrona, dentro del pedido del comprador | Ventas necesita saber si hay stock para crear la venta. |
+| Ventas → Inventario: **confirmar**, liberar y descontar | Síncrona, pero fuera del pedido del usuario: Ventas guarda una tarea en la misma transacción que el cambio de la venta, y un proceso la envía con reintentos hasta que Inventario responde (ADR-004) | Un pago, una cancelación o una venta del local no se pierden si Inventario no responde. **Confirmar pasa a ser síncrono** con Inventario, que decide la carrera con el vencimiento (ver punto 4). |
 | Ventas → Mercado Pago: crear el pago | Síncrona | El comprador espera ser redirigido. |
 | Mercado Pago → Gateway → Ventas: aviso del pago | Síncrona (webhook) | Lo inicia Mercado Pago. |
 | Ventas → proveedor de mail | Asíncrona dentro de Ventas | No debe bloquear la venta (punto 6). |
@@ -147,7 +148,7 @@ Cada pedido lleva un identificador de correlación (`X-Correlation-Id`). Si no v
 
 - **Si Inventario está caído cuando llega un pago aprobado,** la venta queda *Pendiente de pago* hasta que Inventario vuelva. Si mientras tanto vence la reserva, termina en *A verificar* (RN-14).
 - **Ventas depende de forma síncrona de Catálogo e Inventario para vender.** Se acota con timeouts y errores claros (ADR-010).
-- **Efectos asíncronos demorados:** si RabbitMQ cae, se atrasan el paso a *Vencida*, las variantes nuevas en Inventario y el índice.
+- **Efectos asíncronos demorados:** si RabbitMQ cae, se atrasan el paso a *Vencida* y el índice de búsqueda.
 - **Mails posiblemente duplicados** en una ventana de falla (HU-20.4).
 - **Más piezas para operar y probar:** outbox, procesos de publicación y envío, tablas de procesados y DLQ en cada servicio que publica o consume.
 

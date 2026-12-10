@@ -154,7 +154,7 @@ Además, Solr no agrega nada a lo que pide la consigna, y migrar obligaría a re
 
 - **Una pieza más que operar:** alrededor de 1 GiB de memoria en reposo.
 - **Frescura eventual:** hay una ventana en la que el índice no refleja la edición.
-- **Buscar lee también Mongo** o la caché (ADR-007). Si Mongo cae, lo que no esté en la caché no responde.
+- **Buscar lee también Mongo,** siempre y sin caché: el índice da los ids y los productos salen de Mongo. Si Mongo cae, la búsqueda no responde.
 - **El total puede incluir uno de más** si un producto se despublicó y todavía no salió del índice.
 - **Varios cambios seguidos pueden dar un solo evento,** con la última versión. Alcanza, porque el índice solo necesita el estado final.
 - **Buscar pendientes recorre la colección** cada segundo y por réplica: compara dos campos del mismo documento, sin índice. Es aceptable para cientos o pocos miles de productos.

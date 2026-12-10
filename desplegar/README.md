@@ -109,7 +109,7 @@ Falta probar a mano una compra desde el navegador:
 ## 6. Paneles por túnel SSH
 
 ```bash
-ssh -L 3000:localhost:3000 -L 8025:localhost:8025 -L 9090:localhost:9090 usuario@DOMINIO
+ssh -L 3000:localhost:3000 -L 8025:localhost:8025 -L 9090:localhost:9090 -L 9093:localhost:9093 -L 9200:localhost:9200 usuario@DOMINIO
 ```
 
 Mientras la sesión está abierta: Grafana en http://localhost:3000, mails y alertas en http://localhost:8025, etc. Los mails no salen a internet (ADR-014).

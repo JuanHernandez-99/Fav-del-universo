@@ -51,7 +51,7 @@ Muestra las piezas desplegables dentro del sistema y cómo se comunican.
 
 Fuente editable: [`diagrams/contenedores.drawio`](diagrams/contenedores.drawio). Los bordes punteados son contenedores que simulan un sistema externo. Las flechas de métricas y logs de cada servicio no se dibujan. Al pie del diagrama, una tabla relaciona cuatro historias con los contenedores que intervienen.
 
-**Actualización 09/12/2026:** los tres `.drawio` se pusieron al día con el código; falta reexportar los `.png`, que todavía muestran el diseño del 14/10 (por ejemplo, Redis en la caché). Lo que el diagrama no muestra: los límites de pedidos por grupo y por IP del gateway, y los timeouts y reintentos de cada llamada (§6 y §8).
+**Actualización 10/12/2026:** los tres `.drawio` están al día con el código y sus `.png` reexportados. Lo que el diagrama no muestra: los límites de pedidos por grupo y por IP del gateway, y los timeouts y reintentos de cada llamada (§6 y §8).
 
 El diagrama de estados de la venta ([`diagrams/estados.drawio`](diagrams/estados.drawio)) incluye las entradas a *A verificar* desde *Pendiente* (reserva vencida al confirmar) y desde *Cancelada* o *Vencida* (llega un pago), y el pago rechazado que deja la venta *Cancelada*.
 
@@ -210,7 +210,7 @@ Si algo se cae, lo demás tiene que seguir funcionando y tiene que poder saberse
 
 ## 9. Caché y búsqueda
 
-- **Herramientas existentes, no implementaciones propias:** la caché usa Memcached y la búsqueda un motor de búsqueda, ambos a través de sus bibliotecas cliente para Go. No se programa una caché ni un índice desde cero.
+- **Herramientas existentes, no implementaciones propias:** la caché usa Memcached, con la biblioteca `gomemcache`, y la búsqueda usa Elasticsearch, por su API HTTP/JSON con `net/http` de Go, sin el cliente oficial. No se programa una caché ni un índice desde cero.
 - **Caché (implementada):** Memcached delante de las lecturas de la tienda: ficha, listados sin texto y promociones para mostrar. Cada entrada vence a los 30 minutos (`CACHE_VENCIMIENTO`). El stock y el precio para cobrar **no** se leen de la caché (**[ADR-007](adr/ADR-007-cache.md) y [ADR-019](adr/ADR-019-cache-con-memcached.md), D7**).
 - **Que la caché no quede mal cargada:** al cambiar un producto o una promoción sube una generación que forma parte de cada clave, y cada entrada vence por tiempo. Con la caché, las consultas a MongoDB de estas lecturas bajan más de un 99 %; ver los resultados en el ADR-007.
 - **Búsqueda (implementada):** Elasticsearch con un índice de productos publicados, actualizado por eventos con un outbox dentro de cada producto. Retraso máximo de 10 s, medido hasta 1,9 s, y reconstrucción desde cero sin corte (**[ADR-006](adr/ADR-006-busqueda.md), D6**). La disponibilidad no se indexa: la tienda la consulta a Inventario.
@@ -329,26 +329,26 @@ services/inventario/            # hexagonal
 | -------------------------------------------------- | --------------------------------- | ---------------------------------------------------- |
 | [ADR-000](adr/ADR-000-plantilla.md)                | Plantilla                         | —                                                    |
 | [ADR-001](adr/ADR-001-limites-de-los-servicios.md) | D1 · Límites de los servicios     | Aceptada · Entrega 1                                 |
-| [ADR-003](adr/ADR-003-persistencia.md)             | D3 · Persistencia                 | Aceptada · Entrega 1, validada en la Entrega 2       |
-| [ADR-005](adr/ADR-005-comunicacion.md)             | D5 · Comunicación entre servicios | Aceptada · validada con el sistema completo (05/11/2026) |
-| [ADR-008](adr/ADR-008-contrato-propio.md) | D8 · Contrato propio | Aceptada · Entrega 2 |
 | [ADR-002](adr/ADR-002-arquitectura-interna.md)     | D2 · Arquitectura interna         | Aceptada · implementada en los cuatro servicios      |
+| [ADR-003](adr/ADR-003-persistencia.md)             | D3 · Persistencia                 | Aceptada · Entrega 1, validada en la Entrega 2       |
 | [ADR-004](adr/ADR-004-consistencia-y-concurrencia.md) | D4 · Consistencia y concurrencia | Aceptada · Entrega 2 (pruebas de integración contra MySQL real) |
+| [ADR-005](adr/ADR-005-comunicacion.md)             | D5 · Comunicación entre servicios | Aceptada · validada con el sistema completo (05/11/2026) |
 | [ADR-006](adr/ADR-006-busqueda.md)                 | D6 · Búsqueda                     | Aceptada e implementada                              |
 | [ADR-007](adr/ADR-007-cache.md)                    | D7 · Caché                        | Reemplazada en el motor por ADR-019                  |
-| [ADR-019](adr/ADR-019-cache-con-memcached.md)      | D7 · Caché con Memcached          | Aceptada; vencimiento de 30 min configurable (09/12) |
+| [ADR-008](adr/ADR-008-contrato-propio.md) | D8 · Contrato propio | Aceptada · Entrega 2 |
 | [ADR-009](adr/ADR-009-consumo-del-gimnasio.md)     | D9 · Consumo del gimnasio         | Reemplazada por ADR-018                              |
-| [ADR-018](adr/ADR-018-consumo-del-gimnasio-contrato-real.md) | D9 · Consumo del gimnasio, contrato real | Aceptada · Presentación grupal |
 | [ADR-010](adr/ADR-010-resiliencia.md)              | D10 · Resiliencia                 | Aceptada · Entrega 2                                 |
 | [ADR-011](adr/ADR-011-observabilidad.md)           | D11 · Observabilidad              | Aceptada en métricas, tablero y alertas; trazas y logs reemplazados por ADR-020 |
-| [ADR-020](adr/ADR-020-logs-y-track-id-modelo-catedra.md) | D11 · Logs en MySQL y track id | Aceptada · implementada en local y en la nube |
-| [ADR-021](adr/ADR-021-busqueda-de-logs-por-cliente.md) | D11 · Búsqueda de logs por cliente (amplía ADR-020) | Aceptada · validada en local |
 | [ADR-012](adr/ADR-012-balanceo.md)        | D12 · Balanceo de carga           | Aceptada · Entrega 2, validada el 04/11/2026         |
 | [ADR-013](adr/ADR-013-capacidad-y-costos.md)       | D13 · Capacidad y costos          | Aceptada con mediciones                              |
 | [ADR-014](adr/ADR-014-pagos-mails-y-orden-de-la-compra.md) | Adicional · Simulador de pagos, mails y orden de la compra | Aceptada |
 | [ADR-015](adr/ADR-015-claves-del-token-y-cuenta-de-administrador.md) | Adicional · Claves del token, administrador y contraseñas | Aceptada |
 | [ADR-016](adr/ADR-016-validacion-del-token-en-el-gateway.md) | Adicional · Validación del token en el gateway | Aceptada |
 | [ADR-017](adr/ADR-017-frontend.md)                 | Adicional · Frontend              | Aceptada                                             |
+| [ADR-018](adr/ADR-018-consumo-del-gimnasio-contrato-real.md) | D9 · Consumo del gimnasio, contrato real | Aceptada · Presentación grupal |
+| [ADR-019](adr/ADR-019-cache-con-memcached.md)      | D7 · Caché con Memcached          | Aceptada; vencimiento de 30 min configurable (09/12) |
+| [ADR-020](adr/ADR-020-logs-y-track-id-modelo-catedra.md) | D11 · Logs en MySQL y track id | Aceptada · implementada en local y en la nube |
+| [ADR-021](adr/ADR-021-busqueda-de-logs-por-cliente.md) | D11 · Búsqueda de logs por cliente (amplía ADR-020) | Aceptada · validada en local |
 
 ### Tecnologías respecto de las usadas en clase
 

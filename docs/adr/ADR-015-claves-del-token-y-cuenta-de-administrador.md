@@ -47,7 +47,7 @@ Son volúmenes separados para que el gateway no tenga acceso a la privada. Esto 
 
 **4. Vencimiento de 1 hora y sin refresh token**, como proponía ADR-001. El vencimiento se configura con `JWT_EXPIRATION_MINUTES`.
 
-**5. El inicio de sesión tiene un límite por IP en el gateway:** 30 pedidos por minuto, con ráfagas de hasta 10. Frena los intentos masivos de adivinar contraseñas.
+**5. El registro y el inicio de sesión tienen un límite por IP en el gateway:** 30 pedidos por minuto, con ráfagas de hasta 10. Frena los intentos masivos de adivinar contraseñas.
 
 ## Alternativas consideradas
 

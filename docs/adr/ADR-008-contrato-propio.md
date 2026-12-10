@@ -124,7 +124,7 @@ Además, FAV es un sistema para un cliente real. La capacidad existe por la mate
 ## Pendientes
 
 - **Datos para transferir** (alias o CBU y titular): resuelto el 09/12/2026 con los del contrato, provisorios (ver la actualización al principio).
-- **Respuesta del grupo de proveedores** sobre el contrato. Si piden cambios antes de que exista el servicio, se ajusta la v1.
+- **Respuesta del grupo de proveedores** sobre el contrato: resuelto el 11/11/2026. Pidieron saber el estado de su pedido y se sumó en el contrato 1.3.0 (ver la actualización al principio).
 
 ## Validación prevista
 

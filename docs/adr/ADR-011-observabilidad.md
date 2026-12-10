@@ -45,7 +45,7 @@ La consigna pide tablero y alerta, sin fijar herramientas: son decisión del gru
 |---|---|---|---|
 | `http_pedidos_total` | Contador | `ruta`, `metodo`, `codigo` | Pedidos y errores por código (por ejemplo, los 404) |
 | `http_duracion_segundos` | Histograma | `ruta`, `metodo` | Latencia (p50, p95, p99) |
-| `dependencia_llamadas_total` | Contador | `dependencia`, `resultado` | Fallas del gimnasio: `ok`, `error`, `rechazada`, `circuito_abierto` |
+| `dependencia_llamadas_total` | Contador | `dependencia`, `resultado` | Llamadas a otros sistemas: `ok`, `error`, `rechazada`, `circuito_abierto`. En Inventario, al gimnasio; en Ventas, a Catálogo, Inventario, Mercado Pago y el mail |
 | `circuit_breaker_estado` | Gauge | `dependencia` | 0 cerrado, 1 semiabierto, 2 abierto (ADR-010): `gimnasio`, `mercadopago` y `elasticsearch` |
 | `proceso_elementos_total` | Contador | `proceso` | Reservas vencidas, reposiciones y eventos enviados; en Ventas, tareas ejecutadas y mails enviados |
 | `mensajes_consumidos_total` | Contador | `resultado` | Solo Ventas: `ok`, `reintento` y `fallido` (los que van a la DLQ) |

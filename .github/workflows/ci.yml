@@ -1,4 +1,4 @@
-# CI de FAV: en cada push y PR corre los tests unitarios e de integración de los cuatro servicios,
+# CI de FAV: en cada push y PR corre los tests unitarios y de integración de los cuatro servicios,
 # los del frontend, y levanta el sistema completo con Docker Compose para una prueba de punta a punta.
 # Si algo viejo se rompe con lo nuevo, el push queda en rojo en GitHub.
 name: CI
