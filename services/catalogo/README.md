@@ -21,7 +21,9 @@ Qué se vende y cómo se muestra: productos, variantes (talle y color), fotos, c
 
 Se levanta con el `docker-compose.yml` de la raíz: dos réplicas detrás del gateway, más `catalogo-init`, que prepara la base (`DISENO.md`, sección 8). Desde afuera se entra por el gateway, en `/catalogo/`, con el token de administrador; la tienda no lo necesita. Ventas usa la entrada interna `http://gateway:8081/catalogo/`. Tests: `go test ./...`.
 
-Carpetas: `api/` (OpenAPI), `db/` (scripts, datos de ejemplo y consultas de MongoDB) y `pruebas/` (concurrencia, esquema, búsqueda, caché y comparación con Solr).
+La base se ve en local con Compass o `mongosh` en `127.0.0.1:27017`; qué pasa con la caché y la búsqueda si se cambia a mano, en `DISENO.md` sección 8.
+
+Carpetas: `api/` (OpenAPI), `db/` (scripts, datos de ejemplo y consultas de MongoDB; el catálogo genérico de `db/datos/` no lo usa FAV) y `pruebas/` (concurrencia, esquema, búsqueda, caché y comparación con Solr).
 
 | | |
 |---|---|

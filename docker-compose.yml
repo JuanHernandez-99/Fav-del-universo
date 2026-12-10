@@ -99,6 +99,8 @@ services:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-catalogo}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-cambiar}
     volumes: [mongo-catalogo-data:/data/db]
+    # Solo desde esta máquina (127.0.0.1), para ver la base con Compass o mongosh. En la nube se cierra.
+    ports: ["127.0.0.1:27017:27017"]
     # Con el volumen vacío, Mongo arranca primero un servidor temporal solo en localhost para crear el usuario,
     # y después se reinicia. Un ping a localhost daba "sano" en esa etapa y catalogo-init fallaba al conectarse.
     # Por la IP de la red, responde solo cuando ya terminó.

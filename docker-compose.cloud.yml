@@ -112,6 +112,7 @@ services:
 
   mongo-catalogo:
     <<: *reinicio
+    ports: !reset []
     environment:
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?falta MONGO_INITDB_ROOT_PASSWORD en .env}
 
