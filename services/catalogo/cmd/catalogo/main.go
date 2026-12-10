@@ -71,11 +71,15 @@ func correr() error {
 		slog.Warn("ELASTICSEARCH_URL sin definir: la búsqueda usa el texto de MongoDB")
 	}
 	if direccion := os.Getenv("MEMCACHED_ADDR"); direccion != "" && os.Getenv("CACHE_ENABLED") != "false" {
+		vencimiento, err := service.VencimientoCache(os.Getenv("CACHE_VENCIMIENTO"))
+		if err != nil {
+			return err
+		}
 		memcached := cache.Nuevo(direccion)
 		defer func() { _ = memcached.Cerrar() }()
-		opcionesServicio = append(opcionesServicio, service.ConCache(memcached))
+		opcionesServicio = append(opcionesServicio, service.ConCache(memcached), service.ConVencimientoCache(vencimiento))
 		go service.VigilarEvicciones(ctx, memcached.Evicciones)
-		slog.Info("caché activada", "memcached", direccion)
+		slog.Info("caché activada", "memcached", direccion, "vencimiento", vencimiento.String())
 	} else {
 		slog.Info("caché apagada") // CACHE_ENABLED=false sirve para medir sin caché (ADR-007)
 	}

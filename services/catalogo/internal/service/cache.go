@@ -28,10 +28,35 @@ func ConCache(c Cache) Opcion {
 	return func(s *Servicio) { s.cache = c }
 }
 
+// ConVencimientoCache cambia cuánto dura una entrada de la caché (ADR-021). Usar el valor ya validado por VencimientoCache.
+func ConVencimientoCache(d time.Duration) Opcion {
+	return func(s *Servicio) { s.vencimientoCache = d }
+}
+
+// VencimientoCache interpreta CACHE_VENCIMIENTO (una duración de Go: "30m", "1h", "90s"). Vacío es el valor por
+// defecto. Fuera de rango es un error, para que Catálogo no arranque con una caché mal configurada (ADR-021).
+func VencimientoCache(valor string) (time.Duration, error) {
+	if valor == "" {
+		return vencimientoPorDefecto, nil
+	}
+	d, err := time.ParseDuration(valor)
+	if err != nil {
+		return 0, fmt.Errorf("CACHE_VENCIMIENTO=%q no es una duración (ejemplos: 30m, 1h, 90s): %w", valor, err)
+	}
+	if d < vencimientoMinimo || d > vencimientoMaximo {
+		return 0, fmt.Errorf("CACHE_VENCIMIENTO=%q fuera de rango: entre %s y %s", valor, vencimientoMinimo, vencimientoMaximo)
+	}
+	return d, nil
+}
+
 const (
-	vencimientoCache = 5 * time.Minute
-	tiempoFuente     = 3 * time.Second
-	tiempoInvalidar  = time.Second
+	vencimientoPorDefecto = 30 * time.Minute
+	vencimientoMinimo     = time.Second
+	// vencimientoMaximo: Memcached toma un vencimiento de más de 30 días como fecha absoluta, y la entrada vencería al
+	// instante. Con la variación de hasta 20 % (ver vencimientoConVariacion), 25 días quedan por debajo.
+	vencimientoMaximo = 25 * 24 * time.Hour
+	tiempoFuente      = 3 * time.Second
+	tiempoInvalidar   = time.Second
 	// pausaCache: tras un error de Memcached no se lo vuelve a intentar por este tiempo. Sin esto, con Memcached caído cada
 	// lectura pagaría su tiempo de espera, y una caché caída empeoraría el servicio en lugar de solo no mejorarlo.
 	pausaCache = 5 * time.Second
@@ -83,7 +108,7 @@ func leerConCache[T any](ctx context.Context, s *Servicio, recurso, clave string
 	valor, err := leerFuenteColapsada(ctx, s, recurso, claveCompleta, fuente, func(ctx context.Context, v T) {
 		datos, err := json.Marshal(v)
 		if err == nil {
-			err = s.cache.Guardar(ctx, claveCompleta, datos, vencimientoConVariacion())
+			err = s.cache.Guardar(ctx, claveCompleta, datos, vencimientoConVariacion(s.vencimientoCache))
 		}
 		if err != nil {
 			slog.WarnContext(ctx, "no se pudo guardar en la caché", "clave", claveCompleta, "error", err)
@@ -123,8 +148,11 @@ func leerFuenteColapsada[T any](ctx context.Context, s *Servicio, recurso, clave
 }
 
 // vencimientoConVariacion evita que las claves cargadas juntas venzan juntas.
-func vencimientoConVariacion() time.Duration {
-	return vencimientoCache + rand.N(vencimientoCache/5)
+func vencimientoConVariacion(base time.Duration) time.Duration {
+	if base/5 <= 0 {
+		return base
+	}
+	return base + rand.N(base/5)
 }
 
 // invalidarCache sube la generación después de escribir en MongoDB. Si alguien estaba leyendo el dato viejo, lo guarda

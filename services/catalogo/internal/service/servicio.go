@@ -59,13 +59,15 @@ type Servicio struct {
 	indice         Indice
 	reconstruyendo atomic.Bool
 	cache          Cache
+	// vencimientoCache: cuánto dura una entrada, antes de la variación (ADR-021).
+	vencimientoCache time.Duration
 	colapsar       singleflight.Group
 	// cachePausadaHasta es un instante en nanosegundos (ver pausaCache). Es de cada réplica, sin estado compartido.
 	cachePausadaHasta atomic.Int64
 }
 
 func Nuevo(repo Repositorio, opciones ...Opcion) *Servicio {
-	s := &Servicio{repo: repo}
+	s := &Servicio{repo: repo, vencimientoCache: vencimientoPorDefecto}
 	for _, opcion := range opciones {
 		opcion(s)
 	}
