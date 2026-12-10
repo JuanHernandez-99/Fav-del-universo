@@ -134,6 +134,7 @@ La corrida con errores coincidió con ediciones en la misma máquina, pero **la 
 | **Write-through / write-behind**             | Complican la escritura y arriesgan perder datos (write-behind). El catálogo se escribe poco: no hay ganancia.                                         |
 | **Guardar el precio ya calculado**           | Una promoción seguiría aplicándose después de vencer, hasta el vencimiento de la clave.                                                               |
 | **Cachear la disponibilidad con TTL corto**  | Aun con segundos de atraso, puede vender de más. El stock lo valida Inventario con una actualización condicional (ADR-004).                           |
+| **Una copia por producto; el listado guarda solo ids** | El listado y la ficha mostrarían siempre lo mismo, pero cada página lee más entradas y hay que resolver fallos parciales. Solo se notan distintos si se edita MongoDB por fuera de Catálogo; el panel invalida los dos a la vez (10/12/2026). |
 | **No cachear nada**                          | Con esta base y este volumen, la latencia sin límite de CPU casi no cambia. Pero la consigna la pide, y con una base chica la diferencia es enorme.   |
 
 ## Consecuencias
