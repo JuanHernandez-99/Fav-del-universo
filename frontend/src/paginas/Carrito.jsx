@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useCarrito } from '../carrito/contexto.jsx';
-import { calcularSubtotal, MAXIMO_VARIANTES, sePuedeComprar, superaMaximo } from '../carrito/carrito.js';
+import { calcularSubtotal, MAXIMO_UNIDADES, MAXIMO_VARIANTES, sePuedeComprar, superaMaximo } from '../carrito/carrito.js';
 import { useRevision } from '../carrito/useRevision.js';
 import { formatearPrecio } from '../dominio.js';
 import FotoPrenda from '../componentes/FotoPrenda.jsx';
@@ -77,7 +77,7 @@ export default function Carrito() {
           {hayCambioDePrecio && <p className="carrito-resumen-nota">Actualizamos los precios que cambiaron.</p>}
           {superaMaximo(revisados) && (
             <p className="carrito-aviso" role="alert">
-              Una compra admite hasta {MAXIMO_VARIANTES} prendas distintas (talle y color) y tu carrito tiene {revisados.length}.
+              Una compra admite hasta {MAXIMO_VARIANTES} prendas distintas (talle y color) y hasta {MAXIMO_UNIDADES} unidades de cada una.
               Para compras por mayor, <Link to="/politica-de-cambios">contactá a FAV</Link>.
             </p>
           )}

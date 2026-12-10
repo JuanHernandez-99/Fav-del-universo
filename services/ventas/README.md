@@ -94,6 +94,8 @@ Los errores siguen RFC 9457 con un `codigo` estable. A los del contrato se suman
 
 Cada pedido tiene 4,5 s en total, por debajo de los 5 s del gateway ([ADR-014](../../docs/adr/ADR-014-pagos-mails-y-orden-de-la-compra.md)).
 
+**Límites por compra (RN-13).** Compra online: hasta 20 variantes y 5 unidades de cada una. Venta del local: hasta 20 variantes. Pedidos del contrato: hasta 20 variantes y 10 unidades. Más es venta por mayor: `400 PEDIDO_INVALIDO`.
+
 **Variantes no publicadas.** En la compra online y en los pedidos del contrato se rechazan con `400 VARIANTE_INEXISTENTE`. En la venta del local se aceptan: publicado solo habilita la web (RN-04).
 
 ## Cómo cumple las garantías

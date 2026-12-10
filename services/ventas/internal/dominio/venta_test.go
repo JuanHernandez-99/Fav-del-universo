@@ -39,14 +39,20 @@ func TestCompraExigeEmailMedioEItems(t *testing.T) {
 	}
 }
 
-// RN-13: la tienda no tiene máximo de unidades; el contrato con el grupo externo, sí.
-func TestLimitesDelPedidoExterno(t *testing.T) {
-	once := []LineaPedido{{"var-remera", 11}}
+// RN-13: la tienda admite hasta 5 unidades por variante; el contrato con el grupo externo, hasta 10.
+func TestLimitesDeUnidadesPorVariante(t *testing.T) {
+	cinco, seis, once := []LineaPedido{{"var-remera", 5}}, []LineaPedido{{"var-remera", 6}}, []LineaPedido{{"var-remera", 11}}
+	if err := ValidarCompra("clave-valida", "ana@example.com", MedioTransferencia, cinco); err != nil {
+		t.Errorf("5 unidades en la tienda: %v", err)
+	}
+	if err := ValidarCompra("clave-valida", "ana@example.com", MedioTransferencia, seis); !errors.Is(err, ErrPedidoInvalido) {
+		t.Errorf("6 unidades en la tienda (venta por mayor): %v", err)
+	}
+	if err := ValidarPedidoExterno("clave-valida", "", []LineaPedido{{"var-remera", 10}}); err != nil {
+		t.Errorf("10 unidades en un pedido externo: %v", err)
+	}
 	if err := ValidarPedidoExterno("clave-valida", "", once); !errors.Is(err, ErrPedidoInvalido) {
 		t.Errorf("11 unidades en un pedido externo: %v", err)
-	}
-	if err := ValidarCompra("clave-valida", "ana@example.com", MedioTransferencia, once); err != nil {
-		t.Errorf("11 unidades en la tienda: %v", err)
 	}
 }
 

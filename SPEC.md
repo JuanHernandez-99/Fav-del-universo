@@ -4,7 +4,7 @@
 >
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido por el equipo, sin confirmar con el cliente · ~~tachado~~ descartado, se conserva el número para no romper referencias.
 >
-> **Cambios en 0.13:** RN-13 pasa a tener un máximo de 20 variantes distintas por compra y por venta del local (ya estaba en el código); más es venta por mayor y se trata directo con FAV.
+> **Cambios en 0.13:** RN-13 pasa a tener un máximo de 20 variantes distintas por compra y por venta del local (ya estaba en el código), y de 5 unidades por variante en la compra online; más es venta por mayor y se trata directo con FAV.
 >
 > **Cambios en 0.12:** se definen el alcance y la acumulación de las promociones según lo implementado en Catálogo (RN-05, HU-05.6) y se quita **[propuesta]** de lo que ya está implementado. HU-03.6 refleja que Inventario registra la variante con su primer ingreso. RNF-02 pasa de trazas a track id (ADR-020).
 >
@@ -111,7 +111,7 @@ El proyecto tiene un doble objetivo: cumplir el Trabajo Práctico Integrador de 
 | RN-10 | Una transferencia de stock no puede mover más unidades que las disponibles (sin contar las reservadas). Queda registrada: quién, cuándo, cuánto, origen y destino. | Equipo |
 | RN-11 | La compra sin cuenta exige como mínimo el email. El comprador registrado usa el email de su cuenta. Los datos de envío se incorporan cuando se implementen los envíos (RN-16). | Cliente + equipo |
 | RN-12 | Toda venta registra canal, monto cobrado y medio de pago. | Equipo |
-| RN-13 | Una compra (online o del local) admite hasta **20 variantes distintas** (talle y color). Más que eso es venta por mayor: no se hace por la tienda, se trata directo con FAV. No hay mínimo, ni máximo de monto. **[?]** máximo de unidades de una misma variante | Equipo; máximo de 20 confirmado 10/12/2026 |
+| RN-13 | Una compra (online o del local) admite hasta **20 variantes distintas** (talle y color). Más que eso es venta por mayor: no se hace por la tienda, se trata directo con FAV. En la compra online, hasta **5 unidades** de cada variante. No hay mínimo, ni máximo de monto. **[?]** máximo de unidades por variante en la venta del local | Equipo; confirmado 10/12/2026 |
 | RN-14 | Si una transferencia se confirma cuando la reserva ya venció, la venta no se confirma sola: pasa a *A verificar* y el administrador recibe un aviso. Se aplica lo mismo a un pago de Mercado Pago aprobado con la reserva vencida, y a cualquier pago que llegue con la venta *Vencida* o *Cancelada* (por ejemplo, un pago que se acredita después de que el comprador canceló). | Cliente (transferencia) y equipo (Mercado Pago). **[?]** cómo se resuelve |
 | ~~RN-15~~ | ~~Solo reciben promociones por mail quienes las aceptaron.~~ | Descartada junto con HU-22 |
 | RN-16 | Los envíos se implementan en una etapa posterior. En v1 la entrega se acuerda con el vendedor: el sistema no pide datos de envío, no calcula costos ni se integra con el correo. | Cliente |

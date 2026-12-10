@@ -69,6 +69,12 @@ describe('revisar antes de comprar (HU-10.3)', () => {
     expect(sePuedeComprar(remeras(21))).toBe(false);
   });
 
+  it('hasta 5 unidades de una variante se puede comprar; con 6 es venta por mayor (RN-13)', () => {
+    expect(sePuedeComprar([{ ...remeraM, cantidad: 5 }])).toBe(true);
+    expect(superaMaximo([{ ...remeraM, cantidad: 6 }])).toBe(true);
+    expect(sePuedeComprar([{ ...remeraM, cantidad: 6 }])).toBe(false);
+  });
+
   it('sin stock se avisa y no se puede comprar', () => {
     const revisados = revisar(items, { 'prod-remera': remeraPublicada }, { [remeraM.varianteId]: 0 });
     expect(revisados[0].problema).toBe('SIN_STOCK');

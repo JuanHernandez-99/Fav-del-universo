@@ -72,6 +72,9 @@ func (m Medio) Vigencia() time.Duration {
 // Coincide con el límite por reserva de Inventario.
 const MaxItems = 20
 
+// MaxUnidadesTienda es el máximo de unidades de una misma variante en una compra online (RN-13): más es venta por mayor.
+const MaxUnidadesTienda = 5
+
 // Item es una línea de la venta, con la copia de los datos del catálogo al momento de vender:
 // una venta registrada conserva su precio aunque el catálogo cambie (HU-05.1).
 type Item struct {
@@ -135,7 +138,7 @@ func ValidarCompra(clave, email string, medio Medio, lineas []LineaPedido) error
 	if medio != MedioMercadoPago && medio != MedioTransferencia {
 		ev.agregar("medioPago", "debe ser MERCADO_PAGO o TRANSFERENCIA")
 	}
-	validarLineas(&ev, lineas, 0)
+	validarLineas(&ev, lineas, MaxUnidadesTienda)
 	return ev.comoError()
 }
 
@@ -170,7 +173,7 @@ func validarClave(ev *ErrorValidacion, clave string) {
 	}
 }
 
-// validarLineas revisa los ítems. maxCantidad en 0 significa sin máximo por variante (RN-13).
+// validarLineas revisa los ítems. maxCantidad en 0 significa sin máximo por variante.
 func validarLineas(ev *ErrorValidacion, lineas []LineaPedido, maxCantidad int) {
 	if len(lineas) == 0 || len(lineas) > MaxItems {
 		ev.agregar("items", "debe tener entre 1 y %d variantes", MaxItems)
