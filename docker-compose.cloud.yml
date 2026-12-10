@@ -128,7 +128,7 @@ services:
   elasticsearch:
     <<: *reinicio
     # Heap de 512 MB (archivo local) más la memoria fuera del heap: en reposo usó 933 MiB propios (09/11/2026).
-    # Con 1 GB quedaba sin margen. Si pasa el límite, Docker lo reinicia y mientras tanto la búsqueda usa MongoDB (ADR-006).
+    # Con 1 GB quedaba sin margen. Si pasa el límite, Docker lo reinicia; mientras tanto la búsqueda por texto responde 503 y navegar sigue (ADR-006).
     mem_limit: 1536m
 
   # ---------- Simulados ----------
