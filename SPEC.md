@@ -4,7 +4,7 @@
 >
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido por el equipo, sin confirmar con el cliente · ~~tachado~~ descartado, se conserva el número para no romper referencias.
 >
-> **Cambios en 0.13:** RN-13 pasa a tener un máximo de 20 variantes distintas por compra y por venta del local (ya estaba en el código), y de 5 unidades por variante en la compra online; más es venta por mayor y se trata directo con FAV.
+> **Cambios en 0.13:** RN-13 pasa a tener un máximo de 20 variantes distintas por compra y por venta del local (ya estaba en el código), y de 5 unidades por variante en la compra online; más es venta por mayor y se trata directo con FAV. CU-04 suma el flujo alternativo **b** (Inventario no responde), que ya estaba en el código.
 >
 > **Cambios en 0.12:** se definen el alcance y la acumulación de las promociones según lo implementado en Catálogo (RN-05, HU-05.6) y se quita **[propuesta]** de lo que ya está implementado. HU-03.6 refleja que Inventario registra la variante con su primer ingreso. RNF-02 pasa de trazas a track id (ADR-020).
 >
@@ -362,6 +362,7 @@ Fuente editable: [`docs/diagrams/estados.drawio`](docs/diagrams/estados.drawio).
 
 **Flujo alternativo**
 - **a.** El stock físico registrado de una variante es insuficiente: la venta se registra igual, el stock físico queda en negativo y la variante se marca como *stock a corregir* (RN-25). El flujo continúa normalmente.
+- **b.** Inventario no responde: la venta se registra igual y el descuento del stock físico queda pendiente; Ventas lo reintenta hasta que Inventario responda.
 
 ---
 
