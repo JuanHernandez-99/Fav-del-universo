@@ -46,6 +46,7 @@ ARCHITECTURE §8 describe el comportamiento esperado de todo el sistema. Este AD
 | **Reintento con idempotencia** | Ventas → Inventario | 2 s por intento, hasta 2 reintentos (200 ms y 400 ms más aleatoriedad), solo ante timeout, conexión rechazada, 502, 503 o 504; nunca ante `4xx` | Superar fallas transitorias sin duplicar la reserva (misma `Idempotency-Key`) |
 | | Inventario → gimnasio | Persistido en la base, espera de 5 s duplicándose hasta 5 min | Que una reposición no se pierda si el gimnasio no responde |
 | **Circuit breaker** | Inventario → gimnasio | Se abre tras 5 fallas seguidas; 30 s abierto; una llamada de prueba | Fallar rápido en lugar de esperar el timeout en cada consulta |
+| | Catálogo → Elasticsearch (búsqueda de la tienda) | Se abre tras 3 fallas seguidas; 30 s abierto; una búsqueda de prueba (ADR-006, desde el 10/12/2026) | Que cada comprador no espere 2 s para recibir el `503`. Abre antes que el del gimnasio porque la búsqueda tiene alternativa inmediata: navegar por categoría |
 | **Bulkhead (aislamiento)** | Pool de conexiones de Inventario | 20 conexiones (`INVENTARIO_DB_MAX_CONEXIONES`) | Que un pico no agote las conexiones de la base |
 | | Envío de reposiciones | Un trabajador secuencial por réplica, lotes de 50 | Que el gimnasio no reciba ráfagas de llamadas simultáneas |
 | **Degradación honesta (fallback)** | Panel → consignación | `503 GIMNASIO_NO_DISPONIBLE` con `Retry-After: 30`; el resto del panel sigue | No inventar el stock del gimnasio |

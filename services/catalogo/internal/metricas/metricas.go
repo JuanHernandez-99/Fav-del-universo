@@ -41,6 +41,11 @@ var (
 		Help: "Invalidaciones de la caché por resultado (ok, error).",
 	}, []string{"resultado"})
 
+	EstadoCircuito = promauto.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "circuit_breaker_estado",
+		Help: "Estado del circuit breaker por dependencia: 0 cerrado, 1 semiabierto, 2 abierto.",
+	}, []string{"dependencia"})
+
 	CacheEvicciones = promauto.NewGauge(prometheus.GaugeOpts{
 		Name: "cache_evicciones",
 		Help: "Claves que Memcached expulsó por falta de memoria desde que arrancó.",
