@@ -4,7 +4,7 @@
 >
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido por el equipo, sin confirmar con el cliente · ~~tachado~~ descartado, se conserva el número para no romper referencias.
 >
-> **Cambios en 0.13:** RN-13 pasa a tener un máximo de 20 variantes distintas por compra y por venta del local (ya estaba en el código), y de 5 unidades por variante en la compra online; más es venta por mayor y se trata directo con FAV. CU-04 suma el flujo alternativo **b** (Inventario no responde), que ya estaba en el código.
+> **Cambios en 0.13:** RN-13 pasa a tener un máximo de 20 variantes distintas por compra y por venta del local (ya estaba en el código), y de 5 unidades por variante en la compra online; más es venta por mayor y se trata directo con FAV. CU-04 suma el flujo alternativo **b** (Inventario no responde), que ya estaba en el código. HU-18 suma la validación del email (criterio 5).
 >
 > **Cambios en 0.12:** se definen el alcance y la acumulación de las promociones según lo implementado en Catálogo (RN-05, HU-05.6) y se quita **[propuesta]** de lo que ya está implementado. HU-03.6 refleja que Inventario registra la variante con su primer ingreso. RNF-02 pasa de trazas a track id (ADR-020).
 >
@@ -273,6 +273,7 @@ Fuente editable: [`docs/diagrams/estados.drawio`](docs/diagrams/estados.drawio).
 2. Las contraseñas se guardan con hash y nunca se devuelven en ninguna respuesta. Una contraseña de menos de 8 caracteres se rechaza (RN-26).
 3. Cuando inicia sesión con datos correctos, entonces recibe un token con vencimiento. Con datos incorrectos recibe un error genérico que no revela si el email existe.
 4. ~~Dado un invitado que compró con un email, cuando después se registra con ese email, entonces ve esas compras.~~ **Descartado** (ADR-001): sin verificación de email, cualquiera podría registrarse con un email ajeno y ver esos pedidos.
+5. Cuando el email no tiene un formato válido (`ana@gmail`), entonces se rechaza, también al comprar como invitado. Si parece mal tipeado (`ana@gmail.cm`), la tienda sugiere la corrección sin bloquear.
 
 **HU-19 · Acceso de administración.** Como administrador quiero que las funciones de administración solo se accedan con el rol de administrador. *(RN-23)*
 1. Dado un usuario con rol comprador, cuando llama a una operación de administración, entonces recibe "no autorizado".

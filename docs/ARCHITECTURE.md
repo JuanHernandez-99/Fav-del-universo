@@ -397,6 +397,7 @@ Lo que sabemos que no está o no funciona del todo. Se declara para la presentac
 | ---- | --------- | ----- |
 | Servicios implementados | Los cuatro servicios, el gateway y el frontend están implementados. La política de cambios está publicada, sin el texto ni los contactos del cliente (ADR-017). `VarianteCreada` no está implementado: Inventario registra una variante con su primer ingreso (ADR-005) | ADR-017 |
 | Gateway único | Punto único de falla | ADR-012 |
+| Email sin verificar | Se valida el formato, no que la casilla exista ni que sea de quien se registra: haría falta un mail de confirmación | SPEC HU-18 |
 | Encabezados de identidad | Los servicios confían en `X-User-*`, así que sus puertos no pueden quedar abiertos. Resuelto en la nube: el compose no los publica y `desplegar/verificar.sh` lo comprueba | ADR-016 |
 | Integración con el gimnasio | Conectada en la nube: consulta de stock y reposición confirmada, probadas con el gimnasio. Sin registrar qué respuesta da FAV ante su caída o una clave inválida; el `409` y los reintentos se probaron solo con el mock. Una reposición `REQUIERE_REVISION` no se puede resolver desde el sistema | ADR-018 |
 | Mercado Pago simulado | El adaptador no se probó contra la API real; los mails van a Mailpit. Un aviso de pago que no llega a Ventas se reintenta unos 9 minutos (simulador); no hay conciliación, así que pasado ese tiempo la venta vence aunque el pago esté aprobado | ADR-014 |

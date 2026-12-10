@@ -277,6 +277,7 @@ button:disabled { cursor: not-allowed; }
 .acceso-campo input[aria-invalid='true'] { border-color: var(--coral); }
 .acceso-campo small { display: block; margin-top: .3rem; font-size: .8rem; color: var(--coral-oscuro); }
 .acceso-campo small.acceso-ayuda { color: var(--tinta-suave); }
+.sugerencia-email { font-size: inherit; color: var(--tinta); overflow-wrap: anywhere; }
 .acceso-contrasena { position: relative; }
 .acceso-contrasena input { padding-right: 5rem; }
 .acceso-contrasena button { position: absolute; right: .85rem; top: 50%; transform: translateY(-50%); }

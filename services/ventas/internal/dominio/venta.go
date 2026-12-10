@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/mail"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -128,12 +129,16 @@ func TotalDe(items []Item) int64 {
 
 // ---------- Validaciones de entrada ----------
 
+// dominioCompleto pide un dominio con punto y una terminación de 2 letras o más: net/mail acepta "ana@gmail".
+// Es la misma regla que aplica Usuarios al registrarse.
+var dominioCompleto = regexp.MustCompile(`@[^@]+\.\p{L}[\p{L}\d-]*[\p{L}\d]$`)
+
 // ValidarCompra revisa una compra online antes de llamar a nadie (RN-11, RN-18).
 func ValidarCompra(clave, email string, medio Medio, lineas []LineaPedido) error {
 	var ev ErrorValidacion
 	validarClave(&ev, clave)
-	if _, err := mail.ParseAddress(email); err != nil || len(email) > 254 {
-		ev.agregar("email", "es obligatorio y debe ser un email válido")
+	if direccion, err := mail.ParseAddress(email); err != nil || direccion.Address != email || len(email) > 254 || !dominioCompleto.MatchString(email) {
+		ev.agregar("email", "es obligatorio y debe ser un email válido, por ejemplo ana@gmail.com")
 	}
 	if medio != MedioMercadoPago && medio != MedioTransferencia {
 		ev.agregar("medioPago", "debe ser MERCADO_PAGO o TRANSFERENCIA")
