@@ -119,6 +119,15 @@ jobs:
             sleep 5
           done
           echo "la tienda no respondió en 7,5 min"; docker compose ps; exit 1
+      - name: Esperar a que exista el índice de búsqueda
+        # La tienda responde antes que Elasticsearch. Se le pregunta directo a él: buscar por la tienda mientras
+        # arranca abriría el circuit breaker.
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fs http://localhost:9200/productos/_count >/dev/null; then echo "índice listo en $((i*2)) s"; exit 0; fi
+            sleep 2
+          done
+          echo "el índice no se creó en 2 min"; docker compose ps; exit 1
       - name: Prueba de la tienda (gateway/pruebas/tienda.mjs)
         run: node gateway/pruebas/tienda.mjs
       - name: Métricas y logs disponibles
