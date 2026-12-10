@@ -50,7 +50,7 @@ Contrato: [`catalogo-pedidos-v1.openapi.yaml`](docs/contracts/catalogo-pedidos-v
 
 El grupo del gimnasio también nos consume: con su propia clave ve el catálogo y la disponibilidad (`GET /v1/disponibilidad`, Inventario), sin hacer pedidos.
 
-**Capacidad que consumimos: gimnasio.** FAV vende ropa en consignación en un gimnasio: Inventario consulta cuánto stock nuestro les queda y les registra reposiciones. Contrato: [`docs/contracts/externos/gimnasio/`](docs/contracts/externos/gimnasio/). En local se usa un mock: falta la URL pública y la clave del gimnasio ([ADR-018](docs/adr/ADR-018-consumo-del-gimnasio-contrato-real.md)).
+**Capacidad que consumimos: gimnasio.** FAV vende ropa en consignación en un gimnasio: Inventario consulta cuánto stock nuestro les queda y les registra reposiciones. Contrato: [`docs/contracts/externos/gimnasio/`](docs/contracts/externos/gimnasio/). En la nube usa la API real del gimnasio; en local, un mock ([ADR-018](docs/adr/ADR-018-consumo-del-gimnasio-contrato-real.md)).
 
 ## Decisiones de arquitectura (ADR)
 
@@ -175,5 +175,5 @@ Inventario y Catálogo todavía no llegan al objetivo. Los adaptadores de base d
 | ------------------------------ | ----------------------------------------------------------------------------------------------- | -------- |
 | 1 · Diseño y contrato con mock | README, SPEC, ARCHITECTURE, diagramas, límites de los servicios, contrato y ADR D1, D3, D5 y D8 | Entregada |
 | 2 · Dominio propio de punta a punta (23/10) | Servicios funcionando, capacidad compartida, logs y traza, más ADR | Entregada |
-| Presentación grupal (11 o 13/11) | Frontend, autenticación, tres servicios, capacidad en la nube, mensajería, búsqueda y caché | Realizada. Quedó pendiente la integración con el gimnasio real (ARCHITECTURE §15) |
+| Presentación grupal (11 o 13/11) | Frontend, autenticación, tres servicios, capacidad en la nube, mensajería, búsqueda y caché | Realizada. La integración con el gimnasio real quedó conectada en la nube (ADR-018) |
 | Defensa individual | Tests de contrato y carga, balanceo, caída controlada, tablero y alerta | En curso. Listos: tablero y alertas en local, prueba de carga ([ADR-013](docs/adr/ADR-013-capacidad-y-costos.md)) y ensayo de caídas ([POSTMORTEM](docs/POSTMORTEM.md)) |

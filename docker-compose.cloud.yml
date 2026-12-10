@@ -6,7 +6,7 @@
 #   - Solo Caddy publica puertos hacia internet: 80 y 443. Los paneles quedan en 127.0.0.1 (túnel SSH).
 #   - Los secretos son obligatorios: sin ellos el arranque falla con un mensaje. No hay valores por defecto.
 #   - Todo se reinicia solo (también al reiniciar la VM).
-#   - El gimnasio sigue simulado hasta tener su URL real: se carga en .env sin tocar este archivo.
+#   - La URL y la clave reales del gimnasio van en el .env (GIMNASIO_BASE_URL, GIMNASIO_API_KEY), sin tocar este archivo.
 
 x-reinicio: &reinicio
   restart: unless-stopped
@@ -141,7 +141,7 @@ services:
       MERCADOPAGO_WEBHOOK_SECRET: ${MERCADOPAGO_WEBHOOK_SECRET:?falta MERCADOPAGO_WEBHOOK_SECRET en .env}
     networks: [default, borde]
 
-  # Gimnasio (ADR-018): simulado hasta tener su URL. Con GIMNASIO_BASE_URL real en .env, Inventario deja de usarlo.
+  # Simulador del gimnasio (ADR-018): queda levantado, pero con GIMNASIO_BASE_URL real en .env, Inventario no lo usa.
   gimnasio-mock:
     <<: *reinicio
     ports: !reset []

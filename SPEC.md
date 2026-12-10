@@ -434,4 +434,4 @@ Solo un rechazo definitivo del gimnasio devuelve las unidades al stock físico. 
 ### Del equipo
 | Tema | Dónde se resuelve |
 |---|---|
-| URL pública y clave del gimnasio, prueba conjunta y cómo se revisa una reposición en conflicto | D9 (ADR-018) |
+| Gimnasio: versión vigente del contrato, resto de la prueba conjunta y cómo se revisa una reposición en conflicto | D9 (ADR-018) |

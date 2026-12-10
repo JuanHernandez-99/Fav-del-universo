@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Estado** | Aceptada · Reemplaza a [ADR-009](ADR-009-consumo-del-gimnasio.md) |
-| **Fecha** | 08/11/2026 |
+| **Fecha** | 08/11/2026, actualizada el 10/12/2026 (conexión con el gimnasio real) |
 | **Decisión de la consigna** | D9 · Consumo del proveedor |
 | **Relacionadas** | [ADR-004](ADR-004-consistencia-y-concurrencia.md) (reposiciones), [ADR-008](ADR-008-contrato-propio.md) (el gimnasio también nos consume), [ADR-010](ADR-010-resiliencia.md) (resiliencia) |
 | **Contrato** | [`gimnasio-consignaciones-1.0.0.openapi.yaml`](../contracts/externos/gimnasio/gimnasio-consignaciones-1.0.0.openapi.yaml) y [guía](../contracts/externos/gimnasio/gimnasio-guia-fav.md) |
@@ -96,15 +96,17 @@ Pantalla **Gimnasio** del panel: el stock allá, el formulario de reposición y 
 Las alertas `ReposicionBloqueada`, `ReposicionARevisar` y `ReposicionPendienteAntigua` ya existen (ADR-011).
 
 **Con el grupo del gimnasio:**
-- **URL pública y `X-API-Key`** por canal privado. Hoy su contrato declara solo `localhost`.
-- **Aceptación del contrato y prueba conjunta:** alta, consulta, reintentos con la misma clave y con otra, `409`, caída y recuperación.
+- **Versión del contrato:** confirmar que la vigente sigue siendo la 1.0.0 que está en `docs/contracts/externos/gimnasio/` **[?]**.
+- **Resto de la prueba conjunta:** reintentos con la misma clave y con otra, `409`, y registrar qué respuesta da FAV ante su caída o una clave inválida.
 
 **Del equipo:**
 - **Cómo se revisa una `REQUIERE_REVISION`.**
 
 ## Validación
 
-Probado el 08/11/2026 con el mock local y un gimnasio falso por HTTP. **Todavía no se probó contra el sistema real del gimnasio.**
+Probado el 08/11/2026 con el mock local y un gimnasio falso por HTTP.
+
+**Con el gimnasio real (en la nube, desde noviembre de 2026; la fecha exacta no quedó registrada):** la URL y la `X-API-Key` están en el `.env` de la VM. Se probó consultar el stock desde el panel y una reposición que quedó `CONFIRMADA` y apareció en el sistema del gimnasio. Con su servicio caído o con la clave rechazada, el panel muestra un error, pero no se registró cuál. Lo de abajo es lo probado con el mock.
 
 - **Clasificación e idempotencia:** `adaptadores/gimnasio/cliente_test.go` (cada respuesta, misma clave en los reintentos, circuito).
 - **Contra MySQL real:** `adaptadores/mysql/reposiciones_test.go`. El stock físico en cada caso, la devolución una sola vez y la migración repetida. Requiere `INVENTARIO_TEST_DSN`.

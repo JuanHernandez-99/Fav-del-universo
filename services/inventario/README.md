@@ -2,7 +2,7 @@
 
 Cuántas unidades hay y dónde: stock por variante y canal (online y físico), reservas con vencimiento, transferencias, ingresos y consignación en el gimnasio.
 
-> Estado: **funcionando**. Aplica el contrato real del gimnasio ([ADR-018](../../docs/adr/ADR-018-consumo-del-gimnasio-contrato-real.md)), pero en local usa un mock ([`mocks/`](../../mocks)): falta la URL pública y la clave.
+> Estado: **funcionando**. Aplica el contrato real del gimnasio ([ADR-018](../../docs/adr/ADR-018-consumo-del-gimnasio-contrato-real.md)), En la nube usa la API real del gimnasio; en local, un mock ([`mocks/`](../../mocks)).
 
 | | |
 |---|---|

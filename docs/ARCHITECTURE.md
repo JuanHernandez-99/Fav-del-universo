@@ -41,7 +41,7 @@ Muestra el sistema como una caja y con quién interactúa.
 
 ![Diagrama de contexto: el comprador registrado, el comprador invitado y el administrador usan el Sistema FAV. El sistema crea pagos en Mercado Pago y recibe su aviso, y envía mails por SMTP; los dos están simulados (ADR-014). El grupo de proveedores ve el catálogo y la disponibilidad, hace pedidos y consulta su estado. El gimnasio ve el catálogo y la disponibilidad, sin pedidos, y FAV consulta su stock y le registra reposiciones.](diagrams/contexto.png)
 
-Fuente editable: [`diagrams/contexto.drawio`](diagrams/contexto.drawio). Los sistemas punteados están simulados en este TP; el gimnasio es real, pero hasta que publique su URL se usa un mock ([ADR-018](adr/ADR-018-consumo-del-gimnasio-contrato-real.md)).
+Fuente editable: [`diagrams/contexto.drawio`](diagrams/contexto.drawio). Los sistemas punteados están simulados en este TP; el gimnasio es real: en la nube Inventario usa su API, y en local, un mock ([ADR-018](adr/ADR-018-consumo-del-gimnasio-contrato-real.md)).
 
 ## 3. Diagrama de contenedores
 
@@ -162,7 +162,7 @@ FAV publica:   Tienda del gimnasio ──(X-API-Key)──► Gateway → Catál
 
 El gimnasio vende ropa de FAV y se queda con una comisión. **Inventario** llama a su API para consultar cuánto stock de FAV le queda y para registrar reposiciones. Al reponer, Inventario descuenta el stock físico y guarda una *reposición pendiente* en la misma transacción (con outbox); un proceso la envía al gimnasio con una clave de idempotencia y la reintenta si el resultado es incierto. Solo un rechazo definitivo devuelve las unidades al stock físico: un `401`, `403` o `409` no.
 
-Inventario lo hace con un adaptador de salida que traduce el modelo del gimnasio al de FAV. Contrato: [`externos/gimnasio/`](contracts/externos/gimnasio/). Se justifica en el **ADR-018 (D9)**, que reemplaza al ADR-009. **[?]** URL pública y clave del gimnasio: hasta tenerlas, se usa el mock local.
+Inventario lo hace con un adaptador de salida que traduce el modelo del gimnasio al de FAV. Contrato: [`externos/gimnasio/`](contracts/externos/gimnasio/). Se justifica en el **ADR-018 (D9)**, que reemplaza al ADR-009. En la nube usa la API real del gimnasio (desde noviembre de 2026); en local, el mock.
 
 ### Asíncronas (RabbitMQ, con transactional outbox)
 
@@ -380,7 +380,7 @@ La consigna establece qué condiciones cumplir y no cómo: "las decisiones de di
 
 | Tema                                                                                          | Dónde se resuelve                         |
 | --------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| URL pública y clave del gimnasio; prueba conjunta; cómo se corrige una reposición `REQUIERE_REVISION` | D9 (ADR-018) |
+| Gimnasio: confirmar la versión vigente de su contrato, registrar qué respuesta da ante su caída o una clave inválida, y cómo se corrige una reposición `REQUIERE_REVISION` | D9 (ADR-018) |
 | Dónde se alojan los archivos de las fotos (Catálogo guarda solo la URL)                       | D3                                        |
 | Respaldo de las bases en la nube | D3 (ADR-003) |
 | Limpieza de las claves de idempotencia y del outbox ya publicado | D4 (ADR-004) |
@@ -398,11 +398,11 @@ Lo que sabemos que no está o no funciona del todo. Se declara para la presentac
 | Servicios implementados | Los cuatro servicios, el gateway y el frontend están implementados. La política de cambios está publicada, sin el texto ni los contactos del cliente (ADR-017). `VarianteCreada` no está implementado: Inventario registra una variante con su primer ingreso (ADR-005) | ADR-017 |
 | Gateway único | Punto único de falla | ADR-012 |
 | Encabezados de identidad | Los servicios confían en `X-User-*`, así que sus puertos no pueden quedar abiertos. Resuelto en la nube: el compose no los publica y `desplegar/verificar.sh` lo comprueba | ADR-016 |
-| Integración con el gimnasio | Contrato real aplicado, pero probada solo contra el mock local: falta su URL pública, su clave y la prueba conjunta. Una reposición `REQUIERE_REVISION` no se puede resolver desde el sistema | ADR-018 |
+| Integración con el gimnasio | Conectada en la nube: consulta de stock y reposición confirmada, probadas con el gimnasio. Sin registrar qué respuesta da FAV ante su caída o una clave inválida; el `409` y los reintentos se probaron solo con el mock. Una reposición `REQUIERE_REVISION` no se puede resolver desde el sistema | ADR-018 |
 | Mercado Pago simulado | El adaptador no se probó contra la API real; los mails van a Mailpit. Un aviso de pago que no llega a Ventas se reintenta unos 9 minutos (simulador); no hay conciliación, así que pasado ese tiempo la venta vence aunque el pago esté aprobado | ADR-014 |
 | Observabilidad | Alertas probadas solo en local, con aviso a Mailpit; una falla puede avisar varias veces. Sin tiempos por llamada: el tablero muestra cuánto pasó entre las líneas de un track id, no cuánto tardó cada llamada dentro de un pedido. El gateway no escribe en `app_logs` (su log queda en stdout), y el `429` de su límite de pedidos no tiene métrica ni alerta: se ve solo en ese log (`docker compose logs gateway`). Bajo una carga mayor a la que se aguanta, o con `mysql-logs` caído, se descartan líneas de la tabla (quedan en stdout y se cuentan en `logs_descartados_total`). `app_logs` crece sin límite: la retención está pendiente, y desde ADR-021 guarda emails | ADR-011, ADR-020 |
 | Búsqueda | Sin carga real: el retraso se midió con un administrador. Buscar pendientes recorre la colección | ADR-006 |
 | Caché | Medida en una sola máquina y con 19 productos: la latencia con la base sin límite no fue concluyente. Cualquier cambio vacía toda la caché | ADR-007, ADR-019 |
 | Capacidad y costos | Medida en una notebook, no en la VM: el objetivo se cumple hasta 800 pedidos/s. Se midió con la observabilidad anterior a ADR-020; con la actual solo se repitió la corrida de 600 pedidos/s. La VM es una B2as v2 (ADR-013) | ADR-013 |
 | Núcleo de Inventario | Etiquetas `json` en `dominio`. Los tests de `aplicacion` usan dobles de los puertos: la atomicidad de la reserva se prueba contra MySQL real, en el adaptador | ADR-002 |
-| Resiliencia comprobada | Ensayo en local de 3 caídas de dependencias de Inventario, en [`POSTMORTEM.md`](POSTMORTEM.md). Falta la jornada con el gimnasio real y probar la compra desde la tienda durante una caída | ADR-010 |
+| Resiliencia comprobada | Ensayo en local de 3 caídas de dependencias de Inventario, en [`POSTMORTEM.md`](POSTMORTEM.md). Falta ensayar con registro la caída del gimnasio real y probar la compra desde la tienda durante una caída | ADR-010 |
