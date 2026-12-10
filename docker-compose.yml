@@ -269,6 +269,7 @@ services:
     environment:
       URL_PUBLICA: http://localhost:8096
       MERCADOPAGO_WEBHOOK_SECRET: ${MERCADOPAGO_WEBHOOK_SECRET:-secreto-del-simulador}
+      AVISO_REINTENTOS: ${AVISO_REINTENTOS:-10s,30s,1m,2m,5m} # si Ventas no responde, reintenta el aviso
     ports: ["8096:8080"]
 
   # Gimnasio: capacidad consumida, con su contrato real (ADR-018). Mock hasta tener su URL.

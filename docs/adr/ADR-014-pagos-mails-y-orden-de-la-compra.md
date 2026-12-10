@@ -9,6 +9,8 @@
 
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido, sin confirmar.
 
+> **Actualización 10/12/2026:** si Ventas no responde 2xx al aviso de pago, el simulador lo reintenta en segundo plano (10 s, 30 s, 1 min, 2 min y 5 min; `AVISO_REINTENTOS`), como hace el proveedor real. Ventas ignora un pago ya procesado, así que el reintento es seguro. Probado el 10/12: con Ventas detenido el aviso recibió `503`; al levantarlo, el reintento a los 10 s recibió `200` y la venta pasó a *Pagada*. Límites: los reintentos viven en la memoria del simulador (se pierden si se reinicia), duran unos 9 minutos, y Ventas no tiene conciliación (consultar por su cuenta los pagos pendientes): si se agotan los reintentos, la venta vence aunque el pago esté aprobado. Los reintentos del Mercado Pago real (cuántos y cada cuánto) no se probaron.
+
 ## Contexto
 
 Al implementar Ventas quedaban tres puntos abiertos.
