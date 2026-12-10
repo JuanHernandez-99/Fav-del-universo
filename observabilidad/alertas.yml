@@ -98,4 +98,4 @@ groups:
         expr: sum(increase(cache_invalidaciones_total{resultado="error"}[5m])) > 0
         labels: { severidad: media }
         annotations:
-          resumen: Falló una invalidación. La tienda puede mostrar datos viejos hasta 6 minutos.
+          resumen: Falló una invalidación. La tienda puede mostrar datos viejos hasta que venzan (36 minutos con el valor por defecto).

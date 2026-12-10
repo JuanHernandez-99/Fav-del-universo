@@ -34,7 +34,7 @@ Cuatro microservicios en **Go**, cada uno con su propia base de datos, detrás d
 | API Gateway | Punto de entrada: autenticación, ruteo y control de tráfico | —             | [`gateway`](gateway)                         |
 | Frontend    | Tienda y panel de administración                            | —             | [`frontend`](frontend)                       |
 
-Detalle, diagramas, comunicaciones y comportamiento ante fallas: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Detalle, diagramas, comunicaciones y comportamiento ante fallas: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Pasos para la demo: [`docs/GUION-DEMO.md`](docs/GUION-DEMO.md).
 
 ## Integración con otros grupos
 
@@ -63,7 +63,7 @@ El grupo del gimnasio también nos consume: con su propia clave ve el catálogo 
 | [ADR-005](docs/adr/ADR-005-comunicacion.md)             | D5 · Comunicación entre servicios | Aceptada, validada (05/11/2026) |
 | [ADR-006](docs/adr/ADR-006-busqueda.md)                 | D6 · Búsqueda                     | Aceptada e implementada    |
 | [ADR-007](docs/adr/ADR-007-cache.md)                    | D7 · Caché                        | Aceptada; el motor, reemplazado por ADR-019 |
-| [ADR-019](docs/adr/ADR-019-cache-con-memcached.md)      | D7 · Caché con Memcached          | Aceptada                   |
+| [ADR-019](docs/adr/ADR-019-cache-con-memcached.md)      | D7 · Caché con Memcached          | Aceptada; vencimiento de 30 min configurable |
 | [ADR-008](docs/adr/ADR-008-contrato-propio.md)          | D8 · Contrato propio              | Aceptada                   |
 | [ADR-009](docs/adr/ADR-009-consumo-del-gimnasio.md)     | D9 · Consumo del gimnasio         | Reemplazada por ADR-018 |
 | [ADR-018](docs/adr/ADR-018-consumo-del-gimnasio-contrato-real.md) | D9 · Consumo del gimnasio, contrato real | Aceptada |

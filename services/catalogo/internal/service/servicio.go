@@ -59,7 +59,7 @@ type Servicio struct {
 	indice         Indice
 	reconstruyendo atomic.Bool
 	cache          Cache
-	// vencimientoCache: cuánto dura una entrada, antes de la variación (ADR-021).
+	// vencimientoCache: cuánto dura una entrada, antes de la variación (ADR-019).
 	vencimientoCache time.Duration
 	colapsar       singleflight.Group
 	// cachePausadaHasta es un instante en nanosegundos (ver pausaCache). Es de cada réplica, sin estado compartido.

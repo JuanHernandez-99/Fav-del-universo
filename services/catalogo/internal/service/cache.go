@@ -28,13 +28,13 @@ func ConCache(c Cache) Opcion {
 	return func(s *Servicio) { s.cache = c }
 }
 
-// ConVencimientoCache cambia cuánto dura una entrada de la caché (ADR-021). Usar el valor ya validado por VencimientoCache.
+// ConVencimientoCache cambia cuánto dura una entrada de la caché (ADR-019). Usar el valor ya validado por VencimientoCache.
 func ConVencimientoCache(d time.Duration) Opcion {
 	return func(s *Servicio) { s.vencimientoCache = d }
 }
 
 // VencimientoCache interpreta CACHE_VENCIMIENTO (una duración de Go: "30m", "1h", "90s"). Vacío es el valor por
-// defecto. Fuera de rango es un error, para que Catálogo no arranque con una caché mal configurada (ADR-021).
+// defecto. Fuera de rango es un error, para que Catálogo no arranque con una caché mal configurada (ADR-019).
 func VencimientoCache(valor string) (time.Duration, error) {
 	if valor == "" {
 		return vencimientoPorDefecto, nil
