@@ -20,7 +20,7 @@ const sinNormalizar = (method, path) => new Promise((ok, mal) => {
 // Reintenta cada 500 ms; por defecto, hasta 30 s.
 const esperar = async (cond, intentos = 60) => { for (let i = 0; i < intentos; i++) { try { if (await cond()) return true; } catch {} await new Promise((f) => setTimeout(f, 500)); } return false; };
 
-const sesion = await http('POST', `${GW}/usuarios/v1/sesiones`, { body: { email: 'admin@fav.example', contrasena: 'cambiar-admin-local' } });
+const sesion = await http('POST', `${GW}/usuarios/v1/sesiones`, { body: { email: process.env.ADMIN_EMAIL ?? 'admin@fav.example', contrasena: process.env.ADMIN_PASSWORD ?? 'cambiar-admin-local' } });
 const ADMIN = { Authorization: `Bearer ${sesion.json.token}` };
 const disponibilidad = async (...ids) => (await http('GET', `${GW}/inventario/v1/disponibilidad?variantes=${ids.join(',')}`)).json.items;
 const haceUnaHora = new Date(Date.now() - 36e5).toISOString(), enUnaHora = new Date(Date.now() + 36e5).toISOString();

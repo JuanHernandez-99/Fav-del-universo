@@ -27,7 +27,7 @@ function esNoDisponible(nombre, r) {
   check(`${nombre}: con Retry-After y correlation id`, r.reintentar === '1' && !!r.correlacion, { reintentar: r.reintentar, correlacion: r.correlacion });
 }
 
-const sesion = await pedir('POST', '/usuarios/v1/sesiones', { body: { email: 'admin@fav.example', contrasena: 'cambiar-admin-local' } });
+const sesion = await pedir('POST', '/usuarios/v1/sesiones', { body: { email: process.env.ADMIN_EMAIL ?? 'admin@fav.example', contrasena: process.env.ADMIN_PASSWORD ?? 'cambiar-admin-local' } });
 const ADMIN = { Authorization: `Bearer ${sesion.json.token}` };
 const pedido = { items: [{ varianteId: 'var-jean-mom-celeste-38', cantidad: 1 }] };
 
