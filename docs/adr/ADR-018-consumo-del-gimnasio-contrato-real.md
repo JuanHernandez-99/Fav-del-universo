@@ -51,7 +51,7 @@ Se mantiene del ADR-009: la capa anticorrupción, el descuento y la reposición 
 | Mecanismo | Valor |
 |---|---|
 | Timeout por intento | 3 s (`GIMNASIO_TIMEOUT_MS`). Sube de 2 s porque ahora la llamada sale por internet |
-| Circuit breaker | Abre tras 5 fallas seguidas, 30 s abierto, una llamada de prueba. Cuentan red, timeout, `404`, `408`, `429` y `5xx`. **No** cuentan `401`, `403` ni `409`: el gimnasio está atendiendo |
+| Circuit breaker | Abre tras 5 fallas seguidas, 30 s abierto, una llamada de prueba. Si nadie llama, la prueba la hace el propio servicio consultando el stock (11/12/2026): antes, sin tráfico, el circuito seguía abierto y la alerta activa aunque el gimnasio hubiera vuelto. Cuentan red, timeout, `404`, `408`, `429` y `5xx`. **No** cuentan `401`, `403` ni `409`: el gimnasio está atendiendo |
 | Reintentos | Persistidos en la base. De 5 s a 5 min, con hasta 20 % de variación para que no reintenten todas juntas. Sin tope de intentos: la reposición ya descontó stock |
 | Redirecciones | No se siguen |
 

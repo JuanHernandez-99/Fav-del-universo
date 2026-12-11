@@ -5,10 +5,14 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus/testutil"
+
 	"github.com/JuanHernandez-99/Fav-del-universo/services/inventario/internal/dominio"
+	"github.com/JuanHernandez-99/Fav-del-universo/services/inventario/internal/observabilidad"
 )
 
 const idValido = "2ea07178-156c-41a8-b682-c2849ff687ca"
@@ -17,7 +21,7 @@ func clienteContra(t *testing.T, atender http.HandlerFunc) *Cliente {
 	t.Helper()
 	servidor := httptest.NewServer(atender)
 	t.Cleanup(servidor.Close)
-	return NuevoCliente(Config{URLBase: servidor.URL, APIKey: "clave-de-prueba", ProveedorID: "fav", Timeout: 200 * time.Millisecond})
+	return NuevoCliente(Config{URLBase: servidor.URL, APIKey: "clave-de-prueba", ProveedorID: "fav", Timeout: 200 * time.Millisecond, CircuitoAbierto: 50 * time.Millisecond})
 }
 
 func reposicionDePrueba() dominio.Reposicion {
@@ -133,6 +137,51 @@ func TestLasCaidasAbrenElCircuito(t *testing.T) {
 	}
 	if llamadas != 5 {
 		t.Fatalf("con el circuito abierto no se llama al gimnasio: hubo %d llamadas", llamadas)
+	}
+}
+
+// Sin pedidos, el circuito seguía abierto aunque el gimnasio ya hubiera vuelto, y la alerta no se apagaba.
+func TestSondearCierraElCircuitoCuandoVuelveElGimnasio(t *testing.T) {
+	var caido atomic.Bool
+	var llamadas atomic.Int32
+	caido.Store(true)
+	cliente := clienteContra(t, func(w http.ResponseWriter, r *http.Request) {
+		llamadas.Add(1)
+		if r.Method != http.MethodGet && !caido.Load() {
+			t.Errorf("el sondeo solo puede leer, hizo %s", r.Method)
+		}
+		if caido.Load() {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		_, _ = w.Write([]byte(`{"proveedorId":"fav","items":[]}`))
+	})
+	ctx := context.Background()
+	metrica := func() float64 { return testutil.ToFloat64(observabilidad.EstadoCircuito.WithLabelValues(dependencia)) }
+
+	cliente.Sondear(ctx)
+	if llamadas.Load() != 0 {
+		t.Fatal("con el circuito cerrado no hay que llamar al gimnasio")
+	}
+	for range 5 {
+		_, _ = cliente.EnviarReposicion(ctx, reposicionDePrueba())
+	}
+	cliente.Sondear(ctx)
+	if llamadas.Load() != 5 || metrica() != 2 {
+		t.Fatalf("recién abierto tiene que esperar: %d llamadas, métrica %v", llamadas.Load(), metrica())
+	}
+
+	time.Sleep(2 * cliente.cfg.CircuitoAbierto)
+	cliente.Sondear(ctx)
+	if llamadas.Load() != 6 || metrica() != 2 {
+		t.Fatalf("si sigue caído, prueba una vez y vuelve a abrir: %d llamadas, métrica %v", llamadas.Load(), metrica())
+	}
+
+	caido.Store(false)
+	time.Sleep(2 * cliente.cfg.CircuitoAbierto)
+	cliente.Sondear(ctx)
+	if metrica() != 0 {
+		t.Fatalf("el gimnasio volvió y el circuito no se cerró: métrica %v", metrica())
 	}
 }
 

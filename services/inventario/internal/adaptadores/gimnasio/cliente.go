@@ -36,6 +36,8 @@ type Config struct {
 	APIKey      string
 	ProveedorID string // cómo nos identifica el gimnasio
 	Timeout     time.Duration
+	// CircuitoAbierto es cuánto espera el circuito abierto antes de probar de nuevo. En cero, 30 s.
+	CircuitoAbierto time.Duration
 }
 
 type Cliente struct {
@@ -57,14 +59,17 @@ func (e *errorDisponibilidad) Error() string {
 }
 
 func NuevoCliente(cfg Config) *Cliente {
+	if cfg.CircuitoAbierto == 0 {
+		cfg.CircuitoAbierto = 30 * time.Second
+	}
 	cliente := observabilidad.ClienteHTTP(cfg.Timeout)
 	// Una redirección no es parte del contrato: se evalúa la respuesta, sin seguirla.
 	cliente.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	c := &Cliente{cfg: cfg, http: cliente}
 	c.circuito = gobreaker.NewCircuitBreaker[respuesta](gobreaker.Settings{
 		Name:        dependencia,
-		MaxRequests: 1,                // en semiabierto deja pasar una llamada de prueba
-		Timeout:     30 * time.Second, // tiempo abierto antes de probar de nuevo
+		MaxRequests: 1, // en semiabierto deja pasar una llamada de prueba
+		Timeout:     cfg.CircuitoAbierto,
 		ReadyToTrip: func(conteo gobreaker.Counts) bool { return conteo.ConsecutiveFailures >= 5 },
 		OnStateChange: func(_ string, de, a gobreaker.State) {
 			slog.Warn("cambió el estado del circuit breaker", "dependencia", dependencia, "de", de.String(), "a", a.String())
@@ -208,6 +213,14 @@ func (c *Cliente) ConsultarStock(ctx context.Context) ([]dominio.StockConsignaci
 	}
 	observabilidad.LlamadasDependencia.WithLabelValues(dependencia, "ok").Inc()
 	return stock, nil
+}
+
+// Sondear hace la llamada de prueba cuando el circuito ya puede probar y nadie llamó. Sin esto, un circuito abierto
+// sin tráfico no se enteraba de que el gimnasio había vuelto y la alerta seguía activa. Es solo una lectura.
+func (c *Cliente) Sondear(ctx context.Context) {
+	if c.circuito.State() == gobreaker.StateHalfOpen {
+		_, _ = c.ConsultarStock(ctx) // el resultado lo registran el circuito y las métricas
+	}
 }
 
 func (c *Cliente) leerStock(res respuesta) ([]dominio.StockConsignacion, error) {

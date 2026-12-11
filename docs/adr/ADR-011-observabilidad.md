@@ -85,7 +85,7 @@ Umbrales de cada alerta:
 | `UsuariosCaido`, `RabbitMQCaido` | No responde, durante 30 s | Alta |
 | `ErroresDelServidor` | Más del 5 % de 5xx en un servicio, durante 1 minuto. No cuenta el `503` del stock del gimnasio, porque es una degradación prevista | Crítica |
 | `LatenciaAlta` | p95 de un servicio mayor a 300 ms, durante 2 minutos | Alta |
-| `CircuitoGimnasioAbierto` | Circuit breaker abierto, durante 30 s | Alta |
+| `CircuitoGimnasioAbierto` | Circuit breaker abierto o probando, durante 30 s | Alta |
 | `ReposicionBloqueada` | El gimnasio rechaza nuestra credencial | Crítica |
 | `ReposicionARevisar` | Hay una reposición en conflicto | Alta |
 | `ReposicionPendienteAntigua` | Una reposición espera hace más de 10 minutos | Alta |

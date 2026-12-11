@@ -45,14 +45,16 @@ upstream frontend {
 
 # Correlation id (el track id de ADR-020): se respeta el del cliente; si no viene, se usa el id del pedido de nginx
 # (ADR-005, punto 7). X-Track-ID, el nombre del modelo de la cátedra, se acepta si no viene X-Correlation-Id.
+# Solo se aceptan de 1 a 100 caracteres ASCII visibles o espacios: un byte que no es UTF-8 (la "é" que manda curl en
+# Windows) hacía fallar la compra al guardarla en MySQL y perder esos logs. Si no cumple, es como si no viniera.
 map $http_x_track_id $track_id_entrante {
-    ""      $request_id;
-    default $http_x_track_id;
+    default                $request_id;
+    "~^[\x20-\x7E]{1,100}$" $http_x_track_id;
 }
 
 map $http_x_correlation_id $correlacion {
-    ""      $track_id_entrante;
-    default $http_x_correlation_id;
+    default                $track_id_entrante;
+    "~^[\x20-\x7E]{1,100}$" $http_x_correlation_id;
 }
 
 # Una clave por grupo consumidor (ADR-008). El gimnasio ve el catálogo y la disponibilidad, pero no hace pedidos.

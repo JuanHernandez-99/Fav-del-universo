@@ -48,7 +48,7 @@ groups:
   - name: gimnasio
     rules:
       - alert: CircuitoGimnasioAbierto
-        expr: max(circuit_breaker_estado{dependencia="gimnasio"}) == 2
+        expr: max(circuit_breaker_estado{dependencia="gimnasio"}) > 0 # incluye la prueba (1): si no, la alerta se apagaría y volvería con cada una
         for: 30s
         labels: { severidad: alta }
         annotations:

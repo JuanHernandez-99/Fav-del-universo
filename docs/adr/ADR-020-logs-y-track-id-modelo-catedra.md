@@ -69,6 +69,7 @@ Con `LOGS_MYSQL_ACTIVO=false`, los logs quedan solo en stdout. Por defecto es `t
 
 - **El track id es el `X-Correlation-Id` que ya existía** (ADR-005), y en la tabla se guarda en `track_id`. No se renombró nada.
 - **`X-Track-ID` como alias.** El gateway y los servicios lo aceptan si no viene `X-Correlation-Id`, y el gateway devuelve los dos encabezados.
+- **Solo hasta 100 caracteres ASCII (11/12/2026).** Si no cumple, el gateway genera otro. Un byte que no es UTF-8, como la "é" que manda `curl` en Windows, hacía fallar la compra al guardar el track id en MySQL y se perdía la tanda de logs.
 - **Viaja en todas las llamadas:**
 
 | Por dónde | Cómo |
