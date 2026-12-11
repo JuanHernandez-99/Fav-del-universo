@@ -9,6 +9,9 @@ Archivos:
   productos.json          el volumen del TP (250 productos)
   promociones.json        vigentes, vencidas y futuras respecto de la defensa (03/11/2026)
 
+FAV no usa productos.json ni promociones.json: se cargan solo con CATALOGO_CARGA=completa, para las
+consultas de db/consultas.js y las pruebas de carga. Sus variantes no tienen stock en Inventario.
+
 Uso, desde services/catalogo/:  python db/datos/generar.py
 """
 

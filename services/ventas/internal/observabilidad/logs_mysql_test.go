@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"strings"
 	"sync"
@@ -284,5 +285,40 @@ func TestManejadorArmaLaFilaConTrackIDYAtributos(t *testing.T) {
 	}
 	if !strings.Contains(stdout.String(), `"correlation_id":"compra-remera-42"`) {
 		t.Errorf("la línea tiene que seguir saliendo por stdout igual que antes: %s", stdout.String())
+	}
+}
+
+func TestManejadorAgregaElUsuarioDelPedido(t *testing.T) {
+	destino := &destinoFalso{}
+	e := nuevoEscritor(destino, 100, 200, time.Hour, &avisosSeguros{})
+	go e.correr()
+	logger := slog.New(nuevoManejadorMySQL(slog.NewJSONHandler(io.Discard, nil), e, "ventas", "replica-1"))
+
+	raul := ConUsuario(ConCorrelationID(context.Background(), "compra-remera-43"), "usr-raul", "raul@fav.example")
+	logger.InfoContext(raul, "venta creada", "venta_id", "vta-1")
+	// Un invitado no tiene token: el email lo pone la línea y se respeta aunque el contexto traiga otro.
+	logger.InfoContext(raul, "venta creada", "venta_id", "vta-2", "email", "invitada@fav.example")
+	logger.InfoContext(ConUsuario(context.Background(), "", ""), "pedido http")
+	e.cerrar(time.Second)
+
+	if destino.recibidas() != 3 {
+		t.Fatalf("se guardaron %d filas, esperaba 3", destino.recibidas())
+	}
+	var filas []map[string]any
+	for _, f := range destino.tandas[0] {
+		var a map[string]any
+		if err := json.Unmarshal([]byte(f.Atributos), &a); err != nil {
+			t.Fatalf("atributos no es JSON: %q", f.Atributos)
+		}
+		filas = append(filas, a)
+	}
+	if filas[0]["usuario_id"] != "usr-raul" || filas[0]["email"] != "raul@fav.example" {
+		t.Errorf("la línea del pedido de Raúl no tiene su usuario: %v", filas[0])
+	}
+	if filas[1]["email"] != "invitada@fav.example" || filas[1]["usuario_id"] != "usr-raul" {
+		t.Errorf("el email propio de la línea tiene que ganar al del contexto: %v", filas[1])
+	}
+	if _, esta := filas[2]["usuario_id"]; esta {
+		t.Errorf("sin usuario no se agrega nada: %v", filas[2])
 	}
 }

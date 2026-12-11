@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { coloresDe, colorDeMuestra, nombreCategoria, ordenarTalles } from '../dominio.js';
+import { coloresDe, colorDeMuestra, ordenarTalles } from '../dominio.js';
 import FotoPrenda from './FotoPrenda.jsx';
 import Precio from './Precio.jsx';
 
@@ -13,12 +13,11 @@ export default function TarjetaProducto({ producto, disponibilidad, prioridad })
     <article className={`tarjeta${sinStock ? ' tarjeta-sin-stock' : ''}`}>
       <Link to={`/producto/${producto.productoId}`} className="tarjeta-enlace">
         <div className="tarjeta-foto">
-          <FotoPrenda foto={producto.fotos[0]?.url} categoria={producto.categoria} color={colores[0]} nombre={producto.nombre} semilla={producto.productoId} prioridad={prioridad} />
+          <FotoPrenda foto={producto.fotos[0]?.url} categoria={producto.categoria} color={colores[0]} nombre={producto.nombre} prenda={producto.nombre} semilla={producto.productoId} prioridad={prioridad} />
           {producto.promocion && <span className="etiqueta etiqueta-promo">−{producto.promocion.porcentaje}%</span>}
           {sinStock && <span className="etiqueta etiqueta-agotado">Sin stock</span>}
         </div>
         <div className="tarjeta-datos">
-          <p className="tarjeta-categoria">{nombreCategoria(producto.categoria)}</p>
           <h3>{producto.nombre}</h3>
           <Precio precio={producto.precio} precioBase={producto.precioBase} />
           <div className="tarjeta-opciones">

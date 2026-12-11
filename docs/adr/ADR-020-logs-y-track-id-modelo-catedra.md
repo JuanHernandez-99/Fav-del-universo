@@ -7,6 +7,8 @@
 | **Decisión de la consigna** | D11 · Observabilidad. Reemplaza la parte de trazas y de dónde se ven los logs de [ADR-011](ADR-011-observabilidad.md) |
 | **Relacionadas** | [ADR-011](ADR-011-observabilidad.md) (métricas, tablero y alertas siguen vigentes), [ADR-005](ADR-005-comunicacion.md) (identificador de correlación y outbox), [ADR-003](ADR-003-persistencia.md) (una base por servicio), [ADR-013](ADR-013-capacidad-y-costos.md) (prueba de carga) |
 
+> **Actualización 09/12/2026:** [ADR-021](ADR-021-busqueda-de-logs-por-cliente.md) amplía esta decisión. Cada línea de un pedido con token suma `usuario_id` y `email`, y "venta creada" suma el email del comprador. `app_logs` tiene columnas calculadas con índice (`email`, `usuario_id`, `venta_id`), que aplica `mysql-logs-init`. En el tablero se puede buscar la actividad de un cliente por email, id de usuario o id de venta (ver §5).
+
 ## Contexto
 
 La consigna (2.10) pide entender el estado de una operación sin revisar cada componente a mano, con logs estructurados, métricas y un tablero. **Primero se implementó con trazas:** OpenTelemetry en los cuatro servicios y en el gateway, exportando a Jaeger, y logs JSON en stdout (ADR-011). Funcionó: una compra se veía como una sola traza, con cada llamada y cada consulta. Este ADR lo reemplaza por algo **más simple y unificado**: un solo identificador y una sola tabla de logs, en lugar de dos lugares (Jaeger para las trazas, `docker compose logs` para los logs).
@@ -67,6 +69,7 @@ Con `LOGS_MYSQL_ACTIVO=false`, los logs quedan solo en stdout. Por defecto es `t
 
 - **El track id es el `X-Correlation-Id` que ya existía** (ADR-005), y en la tabla se guarda en `track_id`. No se renombró nada.
 - **`X-Track-ID` como alias.** El gateway y los servicios lo aceptan si no viene `X-Correlation-Id`, y el gateway devuelve los dos encabezados.
+- **Solo hasta 100 caracteres ASCII (11/12/2026).** Si no cumple, el gateway genera otro. Un byte que no es UTF-8, como la "é" que manda `curl` en Windows, hacía fallar la compra al guardar el track id en MySQL y se perdía la tanda de logs.
 - **Viaja en todas las llamadas:**
 
 | Por dónde | Cómo |
@@ -82,7 +85,7 @@ Con `LOGS_MYSQL_ACTIVO=false`, los logs quedan solo en stdout. Por defecto es `t
 
 - **Datasource MySQL**, con el usuario de solo lectura.
 - **Tablero versionado** ([`fav-logs.json`](../../observabilidad/grafana/tableros/fav-logs.json)):
-  - Variables `track_id` (texto libre), `servicio` y `nivel`.
+  - Variables `track_id` (texto libre), `servicio` y `nivel`. Desde el 09/12/2026 también `buscar` (email, id de usuario o id de venta), con el panel "Actividad del cliente": un track id por fila, el más nuevo arriba; al tocarlo se abre su traza ([ADR-021](ADR-021-busqueda-de-logs-por-cliente.md)). El rango por defecto pasó de 30 minutos a 7 días.
   - Una tabla de hasta 500 líneas, con hora en milisegundos, servicio, réplica, nivel, mensaje y atributos.
   - Un gráfico de advertencias y errores por servicio.
   - Con track id muestra todas sus líneas, sin importar el rango de tiempo. Sin track id, las últimas del rango.
@@ -94,6 +97,17 @@ Con `LOGS_MYSQL_ACTIVO=false`, los logs quedan solo en stdout. Por defecto es `t
 - **Se sacaron** el contenedor de Jaeger, el SDK de OpenTelemetry, `otelhttp`, `otelsql`, la instrumentación de MongoDB y el `trace_id`/`span_id` de los logs.
 - **El gateway** volvió a la imagen `nginx:1.28-alpine`, que trae njs para validar el token.
 - **La traza distribuida es el track id:** la línea de tiempo de una compra en todos los servicios.
+
+**Cómo se cumplen las "trazas" que pide la consigna (D11 y defensa individual)** (aclaración del 09/12/2026):
+
+| Qué da una traza | Cómo lo da FAV |
+|---|---|
+| Un id que sigue a la operación por todos los servicios | El track id (`X-Correlation-Id`): lo asigna el gateway, viaja en cada llamada HTTP y en cada evento de RabbitMQ, y cada servicio lo escribe en sus líneas de `app_logs` |
+| Qué servicios intervinieron y en qué orden | Panel "Flujo del track id": servicios, cantidad de líneas y duración total |
+| Cuánto tardó cada paso | Panel "Tiempos del flujo": cada línea con el tiempo desde la primera y desde la anterior |
+| Latencia por ruta | Métrica `http_duracion_segundos` en Prometheus (no depende del track id) |
+
+**Qué se pierde frente a Jaeger:** no hay spans anidados (qué llamada hizo cuál) ni la duración de cada llamada medida en los dos extremos; el tiempo de un paso se deduce de la distancia entre líneas de log.
 
 ## Alternativas consideradas
 
@@ -128,7 +142,7 @@ Con `LOGS_MYSQL_ACTIVO=false`, los logs quedan solo en stdout. Por defecto es `t
 
 ## Pendientes
 
-- **Retención de los logs [?].** Hay que borrar lo que tenga más de N días. Se decide después de la presentación.
+- **Retención de los logs [?].** Hay que borrar lo que tenga más de N días. Se decide después de la presentación. Desde [ADR-021](ADR-021-busqueda-de-logs-por-cliente.md), `app_logs` guarda también emails: sin retención, quedan para siempre.
 
 ## Validación (10/11/2026, en local)
 

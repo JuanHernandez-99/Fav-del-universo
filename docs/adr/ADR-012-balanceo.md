@@ -2,12 +2,14 @@
 
 | | |
 |---|---|
-| **Estado** | Aceptada (versión inicial) · Entrega 2 |
+| **Estado** | Aceptada · Entrega 2. Validada el 04/11/2026 (ver "Validación") |
 | **Fecha** | 23/10/2026 |
 | **Decisión de la consigna** | D12 · Balanceo de carga |
 | **Relacionadas** | [ADR-005](ADR-005-comunicacion.md) (timeouts y reintentos), ADR-010 (resiliencia), [ADR-011](ADR-011-observabilidad.md) (métricas por réplica), ADR-013 (pruebas de carga) |
 
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido, sin confirmar.
+
+> **Actualización 09/12/2026:** el estado pasa de "versión inicial" a validada. Evidencia en el sistema: el panel "Balanceo: cómo se reparte y qué réplicas responden (ADR-012)" del tablero "FAV · Estado general" de Grafana, y las alertas `ReplicaCaidaInventario` y `ReplicaCaidaCatalogo` (`observabilidad/alertas.yml`), que se prueban con `observabilidad/probar_alertas.sh`. El contexto de abajo ("Catálogo es un mock") es de la Entrega 2 y se conserva como historia.
 
 > **Actualización 04/11/2026:** Catálogo ya es real y también tiene dos réplicas. Ventas tiene una. Ver la validación al final.
 
@@ -79,7 +81,7 @@ Ventas llama a Inventario por el gateway (puerto interno 8081, sin publicar), no
 
 - **Recuperación después de caer todas las réplicas.** Medido el 05/11/2026: el servicio tarda hasta unos 10 s en volver a responder por el gateway después de arrancar, y mientras tanto el gateway responde `503` con `Retry-After`. Además, en unas 2 de cada 10 corridas de `gateway/pruebas/tienda.mjs` hubo un `503` poco después del primer `200`. En los logs aparecen `could not be resolved` y `no live upstreams`: la causa probable es que nginx vuelve a consultar el DNS cada 5 s, sin confirmar. No se reprodujo en 6 caídas medidas con pedidos cada 100 ms. Quien reintenta, como indica el contrato, no lo nota.
 - **Detección solo pasiva:** nginx libre no tiene chequeos activos. Una réplica caída se descubre cuando falla un pedido real; ese pedido se reintenta en la otra si el error fue de conexión, pero un POST que se cortó a mitad de camino devuelve error.
-- **El gateway es un solo contenedor:** si nginx cae, no entra ningún pedido. Se acepta para el entorno local **[?]** y se revisa en el despliegue (ADR-013).
+- **El gateway es un solo contenedor:** si nginx cae, no entra ningún pedido. Se acepta para el entorno local **[?]** y se revisa en el despliegue (ADR-013). **Actualización 10/12/2026:** en la nube también es uno solo, detrás de Caddy, en una sola VM; figura como limitación (ARCHITECTURE §16).
 - **Las dos réplicas comparten MySQL:** replicar Inventario no escala la base, que sigue siendo un punto único.
 - **Round robin no mira la carga** de cada réplica: si una se pone lenta, sigue recibiendo la mitad de los pedidos hasta que falle.
 

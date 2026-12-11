@@ -47,6 +47,12 @@ func EnviarReposiciones(ctx context.Context, s *aplicacion.Servicio, cada time.D
 	})
 }
 
+// SondearGimnasio cierra el circuito cuando el gimnasio vuelve, aunque nadie lo esté usando (ADR-018). Corre en cada
+// réplica, porque cada una tiene su circuito.
+func SondearGimnasio(ctx context.Context, sondear func(context.Context), cada time.Duration) {
+	cadaVuelta(ctx, cada, func() { sondear(ctx) })
+}
+
 // VigilarReposiciones publica cuántas hay en cada estado, para el tablero y las alertas (ADR-011). Las dos réplicas
 // informan lo mismo: se lee con max.
 func VigilarReposiciones(ctx context.Context, s *aplicacion.Servicio, cada time.Duration) {

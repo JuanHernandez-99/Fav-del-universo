@@ -1,4 +1,4 @@
-# Prometheus (ADR-011). Descubre todas las réplicas de Inventario por el DNS de Docker:
+# Prometheus (ADR-011). Descubre las réplicas de los cuatro servicios por el DNS de Docker, y scrapea RabbitMQ:
 # cada réplica es un objetivo distinto, así se ve el reparto de carga del balanceo (ADR-012).
 global:
   scrape_interval: 5s

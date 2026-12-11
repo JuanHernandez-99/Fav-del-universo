@@ -2,6 +2,12 @@
 
 const CLAVE = 'fav-carrito-v1';
 
+// Una compra admite hasta 20 variantes distintas y 5 unidades de cada una (RN-13): más es venta por mayor y se
+// trata directo con FAV. Ventas aplica los mismos límites.
+export const MAXIMO_VARIANTES = 20;
+export const MAXIMO_UNIDADES = 5;
+export const superaMaximo = (items) => items.length > MAXIMO_VARIANTES || items.some((i) => i.cantidad > MAXIMO_UNIDADES);
+
 export function leerCarrito(almacen = localStorage) {
   try {
     const guardado = JSON.parse(almacen.getItem(CLAVE));
@@ -61,4 +67,5 @@ export function revisar(items, productos, disponibilidad) {
   });
 }
 
-export const sePuedeComprar = (revisados) => revisados.length > 0 && revisados.every((i) => !i.problema);
+export const sePuedeComprar = (revisados) =>
+  revisados.length > 0 && !superaMaximo(revisados) && revisados.every((i) => !i.problema);

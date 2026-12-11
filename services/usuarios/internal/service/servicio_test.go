@@ -92,6 +92,9 @@ func TestDatosInvalidos(t *testing.T) {
 	casos := map[string]struct{ email, contrasena, campo string }{
 		"email sin arroba":  {"ana", "remera-blanca", "email"},
 		"email vacío":       {"", "remera-blanca", "email"},
+		"sin terminación":   {"ana@gmail", "remera-blanca", "email"},
+		"terminación de 1":  {"ana@gmail.c", "remera-blanca", "email"},
+		"dominio numérico":  {"ana@[10.0.0.1]", "remera-blanca", "email"},
 		"con nombre":        {"Ana <ana@example.com>", "remera-blanca", "email"},
 		"contraseña corta":  {"ana@example.com", "1234567", "contrasena"},
 		"contraseña de más": {"ana@example.com", strings.Repeat("x", 73), "contrasena"},

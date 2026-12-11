@@ -3,7 +3,7 @@
 |                             |                                                                                                                                                              |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Estado**                  | **Aceptada e implementada** (08/11/2026). Propuesta en la Entrega 2; ver "Cambios respecto de la propuesta".                                                  |
-| **Fecha**                   | 23/10/2026, actualizada el 08/11/2026                                                                                                                         |
+| **Fecha**                   | 23/10/2026, actualizada el 08/11/2026 y el 10/12/2026 (circuit breaker)                                                                                                                       |
 | **Decisión de la consigna** | D6 · Motor de búsqueda                                                                                                                                       |
 | **Relacionadas**            | [ADR-001](ADR-001-limites-de-los-servicios.md) (límites), [ADR-003](ADR-003-persistencia.md) (Mongo), [ADR-005](ADR-005-comunicacion.md) (eventos), [ADR-007](ADR-007-cache.md) (caché) |
 
@@ -73,7 +73,7 @@ Solo la búsqueda **con texto** usa el motor (`GET /v1/tienda/productos?q=...`).
 
 | Situación                          | Comportamiento                                                                                                          |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Elasticsearch cae                  | La búsqueda por texto responde `503 BUSQUEDA_NO_DISPONIBLE`; **navegar, la ficha y comprar siguen**, porque leen de Mongo. Los eventos esperan en la cola de reintentos, sin ir a la de fallidos |
+| Elasticsearch cae                  | La búsqueda por texto responde `503 BUSQUEDA_NO_DISPONIBLE`; **navegar, la ficha y comprar siguen**, porque leen de Mongo. Los eventos esperan en la cola de reintentos, sin ir a la de fallidos. **Circuit breaker** (`sony/gobreaker`, como en ADR-010): tras 3 fallas seguidas responde el `503` al instante durante 30 s, en lugar de esperar el timeout de 2 s en cada búsqueda; después deja pasar una búsqueda de prueba. Cuentan red, timeout, `429` y `5xx`; no, una búsqueda que cancela el comprador |
 | RabbitMQ cae                       | Editar sigue funcionando. Los cambios quedan pendientes en cada producto y se avisan cuando vuelve. La búsqueda responde con el dato anterior |
 | El índice está atrasado            | Se muestra un dato levemente viejo. El detalle sale siempre de Catálogo y el pedido se valida contra Catálogo e Inventario. |
 | El índice pierde datos             | **Reconstrucción:** `POST /v1/admin/busqueda/reconstruir` crea un índice nuevo, lo carga desde Mongo y cambia un alias, sin cortar la búsqueda. Si el índice no existe al arrancar, se hace sola. |
@@ -154,12 +154,13 @@ Además, Solr no agrega nada a lo que pide la consigna, y migrar obligaría a re
 
 - **Una pieza más que operar:** alrededor de 1 GiB de memoria en reposo.
 - **Frescura eventual:** hay una ventana en la que el índice no refleja la edición.
-- **Buscar lee también Mongo** o la caché (ADR-007). Si Mongo cae, lo que no esté en la caché no responde.
+- **Buscar lee también Mongo,** siempre y sin caché: el índice da los ids y los productos salen de Mongo. Si Mongo cae, la búsqueda no responde.
 - **El total puede incluir uno de más** si un producto se despublicó y todavía no salió del índice.
 - **Varios cambios seguidos pueden dar un solo evento,** con la última versión. Alcanza, porque el índice solo necesita el estado final.
 - **Buscar pendientes recorre la colección** cada segundo y por réplica: compara dos campos del mismo documento, sin índice. Es aceptable para cientos o pocos miles de productos.
 - **El filtro y el orden por precio usan el precio base,** no el que tiene la promoción aplicada (igual que el listado de Mongo).
 - **Los resultados no traen la disponibilidad.** La tienda la pide aparte a Inventario, por lote (`GET /v1/disponibilidad`, hasta 200 ids): un pedido por página, no uno por resultado. No se puede filtrar "solo con stock" y, sin Inventario, se ven los productos sin saber si hay.
+- **El circuito es por réplica y prueba cada 30 s:** cuando Elasticsearch vuelve, una réplica cuya prueba llegó mientras arrancaba responde `503` hasta 30 s más, y la tienda alterna entre resultados y el aviso. Se ve en `circuit_breaker_estado{dependencia="elasticsearch"}`.
 - **Recargar los datos de ejemplo** (`CATALOGO_RECARGAR=true`) puede bajar versiones: el índice queda desalineado hasta reconstruirlo.
 
 ## Pendientes
@@ -178,4 +179,5 @@ Probado el 08/11/2026 en local, con `services/catalogo/pruebas/busqueda.sh` por 
 - **RabbitMQ apagado:** editar responde bien y la búsqueda sigue con el dato anterior. Al volver, el cambio apareció a los 13 s.
 - **Reconstrucción:** 87 consultas durante el cambio de alias, ninguna falló. **La primera corrida falló en 13 de 102:** el alias cambiaba antes de que el índice nuevo fuera visible. Se corrigió con un `refresh` previo.
 - **Despublicar:** salió de la búsqueda en menos de 2 s.
+- **Circuit breaker (10/12/2026):** con Elasticsearch detenido, las 3 primeras búsquedas de cada réplica tardaron 2 s y las siguientes, 4 ms; navegar sin texto siguió respondiendo `200`. La métrica llegó a 2 (abierto) en las dos réplicas. Al levantarlo, el primer `200` llegó a los 16 s; una réplica volvió a abrir porque su prueba llegó con Elasticsearch arrancando, y cerró en la prueba siguiente. Tests: `internal/busqueda/circuito_test.go`.
 - **Tests contra servicios reales:** `internal/busqueda/elastic_test.go` (`ELASTICSEARCH_TEST_URL`) e `internal/repository/mongo_test.go` (`CATALOGO_TEST_MONGO_URI`).

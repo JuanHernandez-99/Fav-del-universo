@@ -96,8 +96,8 @@ func correr() error {
 	servidor := &http.Server{
 		Addr: ":" + variable("VENTAS_PUERTO", "8080"),
 		Handler: conLimiteDeTiempo(adaptadorhttp.NuevoRouter(s, adaptadorhttp.DatosTransferencia{
-			Alias:   variable("TRANSFERENCIA_ALIAS", "FAV.EJEMPLO.ALIAS"),
-			Titular: variable("TRANSFERENCIA_TITULAR", "FAV (ejemplo)"),
+			Alias:   variable("TRANSFERENCIA_ALIAS", "FAV.ALIAS"),
+			Titular: variable("TRANSFERENCIA_TITULAR", "Cielo Stellantis"),
 		}, opcionesRouter...), 4500*time.Millisecond),
 		ReadHeaderTimeout: 5 * time.Second,
 		WriteTimeout:      10 * time.Second,

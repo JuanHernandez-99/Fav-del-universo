@@ -9,6 +9,8 @@
 
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido, sin confirmar · _previsto_: forma parte del diseño pero todavía no está implementado.
 
+> **Actualización 09/12/2026:** la estructura de Inventario suma el puerto `PublicadorEventos` y el adaptador `rabbitmq`, que publica el outbox. Se corrigió el árbol de abajo.
+
 ## Contexto
 
 La consigna pide que el sistema aplique **dos estilos o patrones de arquitectura interna distintos, de manera reconocible**, y que se justifique la adecuación de cada uno al problema del servicio. El apunte de estilos de backend plantea el criterio: capas cuando hay pocas reglas y consultas sencillas; puertos y adaptadores (hexagonal) cuando hay invariantes de negocio o el núcleo depende de proveedores externos que pueden cambiar.
@@ -46,12 +48,13 @@ services/inventario/
 └── internal/
     ├── dominio/                    reglas: reserva, stock, ingreso, transferencia, reposición, errores
     ├── aplicacion/                 casos de uso: Reservar, Confirmar, Liberar, VencerReserva, Transferir, Ingresar, Reponer…
-    ├── puertos/                    interfaces: Repositorio y Gimnasio
+    ├── puertos/                    interfaces: Repositorio, Gimnasio y PublicadorEventos
     ├── adaptadores/
     │   ├── http/                   entrada: API REST, Problem Details, rutas
-    │   ├── procesos/               entrada: vencimiento de reservas y envío de reposiciones
+    │   ├── procesos/               entrada: vencimiento de reservas, envío de reposiciones y publicación del outbox
     │   ├── mysql/                  salida: implementa Repositorio (transacciones y actualizaciones condicionales)
-    │   └── gimnasio/               salida: implementa Gimnasio (capa anticorrupción, circuit breaker)
+    │   ├── gimnasio/               salida: implementa Gimnasio (capa anticorrupción, circuit breaker)
+    │   └── rabbitmq/               salida: implementa PublicadorEventos (ReservaVencida)
     └── observabilidad/             transversal: logs, track id y métricas
 ```
 

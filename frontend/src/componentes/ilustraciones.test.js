@@ -14,6 +14,22 @@ describe('ilustraciones de prendas sin foto', () => {
     expect(ilustracionDe('remeras', 'prod-123')).toBe(ilustracionDe('remeras', 'prod-123'));
   });
 
+  it('el nombre elige el dibujo, sin importar tildes ni mayúsculas', () => {
+    expect(ilustracionDe('accesorios', 'x', 'Riñonera de ecocuero')).toBe(ILUSTRACIONES.accesorios[0]);
+    expect(ilustracionDe('accesorios', 'x', 'GORRO de lana')).toBe(ILUSTRACIONES.accesorios[1]);
+    expect(ilustracionDe('buzos', 'x', 'Buzo canguro')).toBe(ILUSTRACIONES.buzos[0]);
+    expect(ilustracionDe('remeras', 'x', 'Remera básica')).toBe(ILUSTRACIONES.remeras[0]);
+  });
+
+  it('un accesorio que no se reconoce lleva la etiqueta, no otro accesorio', () => {
+    expect(ilustracionDe('accesorios', 'x', 'Aros dorados')).toBe(ILUSTRACIONES.accesorios.at(-1));
+    expect(ilustracionDe('accesorios', 'x')).toBe(ILUSTRACIONES.accesorios.at(-1));
+  });
+
+  it('los trazos no tienen coordenadas rotas', () => {
+    for (const capas of Object.values(ILUSTRACIONES).flat()) for (const [, d] of capas) expect(d).not.toMatch(/NaN|undefined/);
+  });
+
   it('una categoría desconocida no rompe', () => {
     expect(ilustracionDe('sombreros', 'x')).toBeDefined();
   });

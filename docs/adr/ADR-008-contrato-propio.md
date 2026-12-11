@@ -8,6 +8,8 @@
 | **Relacionadas** | [ADR-001](ADR-001-limites-de-los-servicios.md) (límites de los servicios), [ADR-003](ADR-003-persistencia.md) (persistencia), [ADR-005](ADR-005-comunicacion.md) (comunicación y reserva) |
 | **Contrato** | [`contracts/README.md`](../contracts/README.md), [`catalogo-pedidos-v1.openapi.yaml`](../contracts/catalogo-pedidos-v1.openapi.yaml) |
 
+> **Actualización 09/12/2026:** los datos para transferir quedan definidos como los del contrato (alias `FAV.ALIAS`, titular `Cielo Stellantis`), provisorios hasta que el cliente dé los reales. Ventas los responde por defecto; se cambian con `TRANSFERENCIA_ALIAS` y `TRANSFERENCIA_TITULAR`.
+
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido, sin confirmar.
 
 > **Actualización 08/11/2026 (contrato 1.1.0):** el equipo confirmó que, por la consigna, el grupo del gimnasio también consume a FAV: el catálogo y la disponibilidad. Se suma `GET /v1/disponibilidad`, un cambio compatible. Inventario la responde, por lo que Catálogo sigue sin depender de Inventario y `GET /v1/productos` sigue sin informar stock. El gimnasio tiene su propia clave (`CAPACIDAD_API_KEY_GIMNASIO`), con el mismo límite de uso, y no puede hacer pedidos. Devuelve el stock **online**, el mismo que aparta un pedido; las reposiciones al gimnasio salen del físico. **[?]** Falta confirmar con el grupo del gimnasio que es lo que necesitan. Como la tienda usa la misma ruta interna de Inventario, esta operación se apaga en el gateway con `CAPACIDAD_PUBLICA_ACTIVA=false`.
@@ -121,10 +123,12 @@ Además, FAV es un sistema para un cliente real. La capacidad existe por la mate
 
 ## Pendientes
 
-- **Datos para transferir** (alias o CBU y titular): los define el cliente. **[?]**
-- **Respuesta del grupo de proveedores** sobre el contrato. Si piden cambios antes de que exista el servicio, se ajusta la v1.
+- **Datos para transferir** (alias o CBU y titular): resuelto el 09/12/2026 con los del contrato, provisorios (ver la actualización al principio).
+- **Respuesta del grupo de proveedores** sobre el contrato: resuelto el 11/11/2026. Pidieron saber el estado de su pedido y se sumó en el contrato 1.3.0 (ver la actualización al principio).
 
 ## Validación prevista
+
+> **Actualización 09/12/2026:** lo que hay hoy. **Tests de contrato con `kin-openapi`** que validan las respuestas contra el OpenAPI: en Ventas, `POST /v1/pedidos` y `GET /v1/pedidos/{pedidoId}` (`services/ventas/internal/adaptadores/http/contrato_test.go`), y en Inventario, `GET /v1/disponibilidad` (`services/inventario/internal/adaptadores/http/contrato_test.go`). **Pendiente:** Catálogo no tiene test de contrato para `GET /v1/productos` (`services/catalogo/DISENO.md`).
 
 - **Entrega 2:** el contrato pasa la validación de OpenAPI y el mock responde todos los ejemplos. El servicio real responde según el contrato: un test verifica que las respuestas cumplen el esquema, que un pedido repetido con la misma clave no duplica nada y que un pedido sin stock suficiente no aparta nada.
 - **Presentación grupal:** el grupo de proveedores usa la URL pública desde su microservicio, en su flujo de compra.

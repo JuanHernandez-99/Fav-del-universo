@@ -5,6 +5,7 @@ import { useCarrito } from '../carrito/contexto.jsx';
 import { coloresDe, colorDeMuestra, esColorClaro, nombreCategoria, ordenarTalles } from '../dominio.js';
 import FotoPrenda from '../componentes/FotoPrenda.jsx';
 import Precio from '../componentes/Precio.jsx';
+import Signo from '../componentes/Signo.jsx';
 
 export default function Producto() {
   const { id } = useParams();
@@ -96,14 +97,14 @@ export default function Producto() {
     <article className="ficha">
       <div className="ficha-galeria">
         <div className="ficha-foto">
-          <FotoPrenda foto={foto?.url} categoria={producto.categoria} color={colorActual} nombre={`${producto.nombre}, color ${colorActual}`} semilla={producto.productoId} prioridad />
+          <FotoPrenda foto={foto?.url} categoria={producto.categoria} color={colorActual} nombre={`${producto.nombre}, color ${colorActual}`} prenda={producto.nombre} semilla={producto.productoId} prioridad />
           {producto.promocion && <span className="etiqueta etiqueta-promo">−{producto.promocion.porcentaje}%</span>}
         </div>
         {fotos.length > 1 && (
           <div className="ficha-miniaturas">
             {fotos.map((f, i) => (
               <button key={f.url} type="button" aria-label={`Ver foto ${i + 1}`} aria-pressed={i === fotoElegida} onClick={() => setFotoElegida(i)}>
-                <FotoPrenda foto={f.url} categoria={producto.categoria} color={colorActual} nombre="" semilla={producto.productoId} />
+                <FotoPrenda foto={f.url} categoria={producto.categoria} color={colorActual} nombre="" prenda={producto.nombre} semilla={producto.productoId} />
               </button>
             ))}
           </div>
@@ -163,12 +164,12 @@ export default function Producto() {
 
         <div className="ficha-comprar">
           <div className="cantidad">
-            <button type="button" aria-label="Quitar una unidad" disabled={cantidad <= 1} onClick={() => setCantidad((n) => n - 1)}>−</button>
+            <button type="button" aria-label="Quitar una unidad" disabled={cantidad <= 1} onClick={() => setCantidad((n) => n - 1)}><Signo /></button>
             <output aria-label="Cantidad">{cantidad}</output>
-            <button type="button" aria-label="Sumar una unidad" disabled={!variante || cantidad >= restantes} onClick={() => setCantidad((n) => n + 1)}>+</button>
+            <button type="button" aria-label="Sumar una unidad" disabled={!variante || cantidad >= restantes} onClick={() => setCantidad((n) => n + 1)}><Signo mas /></button>
           </div>
           <button type="button" className="boton boton-ancho" disabled={!puedeAgregar} onClick={agregarAlCarrito}>
-            {consultando ? 'Consultando stock…' : sinDatos ? 'Stock no disponible' : !variante ? 'Elegí un talle' : restantes === 0 ? 'Ya están todas en tu carrito' : 'Agregar al carrito'}
+            {consultando ? 'Consultando stock…' : sinDatos ? 'Stock no disponible' : variantesDelColor.every((v) => !hay(v)) ? 'Sin stock' : !variante ? 'Elegí un talle' : restantes === 0 ? 'Ya están todas en tu carrito' : 'Agregar al carrito'}
           </button>
         </div>
         <p className="ficha-mensaje" role="status">

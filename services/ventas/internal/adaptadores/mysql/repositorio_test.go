@@ -169,11 +169,12 @@ func TestAvisoDePagoRepetidoEnParaleloSeAplicaUnaVez(t *testing.T) {
 	v := crear(t, r, ventaNueva())
 	pagoID := uuid.NewString()
 	var wg sync.WaitGroup
+	var procesados atomic.Int32
 	for range 8 {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			err := r.RegistrarAvisoPago(context.Background(), pagoID, v.ID, func(x *dominio.Venta) ([]dominio.TipoTarea, []dominio.Mail, error) {
+			procesado, err := r.RegistrarAvisoPago(context.Background(), pagoID, v.ID, func(x *dominio.Venta) ([]dominio.TipoTarea, []dominio.Mail, error) {
 				if x.RegistrarPago(time.Now()) == dominio.PagoAConfirmar {
 					return []dominio.TipoTarea{dominio.TareaConfirmar}, nil, nil
 				}
@@ -182,9 +183,15 @@ func TestAvisoDePagoRepetidoEnParaleloSeAplicaUnaVez(t *testing.T) {
 			if err != nil {
 				t.Error(err)
 			}
+			if procesado {
+				procesados.Add(1)
+			}
 		}()
 	}
 	wg.Wait()
+	if n := procesados.Load(); n != 1 {
+		t.Errorf("%d avisos informados como procesados; los repetidos deben dar false", n)
+	}
 	if n := contar(t, db, `SELECT COUNT(*) FROM tareas WHERE venta_id = ? AND tipo = 'CONFIRMAR'`, v.ID); n != 1 {
 		t.Errorf("hay %d tareas de confirmar", n)
 	}
@@ -203,7 +210,7 @@ func TestPagoYEventoDeVencimientoConcurrentes(t *testing.T) {
 		wg.Add(2)
 		go func() {
 			defer wg.Done()
-			err := r.RegistrarAvisoPago(context.Background(), uuid.NewString(), v.ID, func(x *dominio.Venta) ([]dominio.TipoTarea, []dominio.Mail, error) {
+			_, err := r.RegistrarAvisoPago(context.Background(), uuid.NewString(), v.ID, func(x *dominio.Venta) ([]dominio.TipoTarea, []dominio.Mail, error) {
 				x.RegistrarPago(time.Now())
 				return nil, nil, nil
 			})
@@ -368,7 +375,7 @@ func TestLaVentaSusTareasYSusMailsGuardanElTrackIDDeLaCompra(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctxAviso := observabilidad.ConCorrelationID(context.Background(), "aviso-mercadopago-9")
-	err = r.RegistrarAvisoPago(ctxAviso, "pago-"+uuid.NewString(), v.ID, func(*dominio.Venta) ([]dominio.TipoTarea, []dominio.Mail, error) {
+	_, err = r.RegistrarAvisoPago(ctxAviso, "pago-"+uuid.NewString(), v.ID, func(*dominio.Venta) ([]dominio.TipoTarea, []dominio.Mail, error) {
 		return []dominio.TipoTarea{dominio.TareaConfirmar}, nil, nil
 	})
 	if err != nil {

@@ -66,7 +66,7 @@ type PublicadorEventos interface {
 	Publicar(ctx context.Context, e dominio.Evento) error
 }
 
-// Gimnasio es la capacidad consumida (ADR-009). El adaptador traduce su modelo al de FAV.
+// Gimnasio es la capacidad consumida (ADR-018). El adaptador traduce su modelo al de FAV.
 type Gimnasio interface {
 	// EnviarReposicion devuelve el id que generó el gimnasio. El error dice qué hacer con la reposición:
 	// dominio.ErrReposicionRechazada (no se registró), dominio.ErrReposicionConflicto (409) o

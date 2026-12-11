@@ -1,5 +1,12 @@
 # Prueba de carga
 
+**Antes de medir:** el gateway limita los pedidos por IP en la tienda y las compras (ADR-005), y k6 sale de una sola IP. Para medir capacidad, subir los límites y después volver a los valores normales:
+
+```bash
+LIMITE_TIENDA=100000r/s LIMITE_COMPRAS=100000r/s docker compose up -d gateway   # sin límite práctico
+docker compose up -d gateway                                                    # vuelve a 20r/s y 20r/m
+```
+
 ## Caché de Catálogo (ADR-019)
 
 ```bash

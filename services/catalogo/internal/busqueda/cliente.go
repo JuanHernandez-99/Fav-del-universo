@@ -9,12 +9,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/sony/gobreaker/v2"
+
+	"github.com/JuanHernandez-99/Fav-del-universo/services/catalogo/internal/metricas"
 	"github.com/JuanHernandez-99/Fav-del-universo/services/catalogo/internal/modelo"
 	"github.com/JuanHernandez-99/Fav-del-universo/services/catalogo/internal/observabilidad"
 )
@@ -27,22 +31,56 @@ const (
 	loteCarga       = 500
 	// ventanaMaxima es el límite de Elasticsearch para paginar con from y size (index.max_result_window).
 	ventanaMaxima = 10000
+	// Circuit breaker de la búsqueda (ADR-006 y ADR-010): tras 3 fallas seguidas responde 503 sin consultar
+	// Elasticsearch durante 30 s; después deja pasar una búsqueda de prueba.
+	fallasParaAbrir = 3
+	tiempoAbierto   = 30 * time.Second
 )
 
 // ErrNoDisponible indica que Elasticsearch no respondió o está fallando: conviene reintentar.
 var ErrNoDisponible = errors.New("elasticsearch no está disponible")
 
 type Cliente struct {
-	url   string
-	alias string
-	http  *http.Client
+	url      string
+	alias    string
+	http     *http.Client
+	circuito *gobreaker.CircuitBreaker[resultadoBusqueda] // solo para Buscar: la indexación ya reintenta por RabbitMQ
+}
+
+type resultadoBusqueda struct {
+	ids   []string
+	total int64
+}
+
+// cancelada marca una búsqueda que cortó quien la pidió (cerró la página): no dice nada de Elasticsearch,
+// así que el circuito no la cuenta. Sigue siendo ErrNoDisponible para quien llama.
+type cancelada struct{ error }
+
+func (c cancelada) Unwrap() error { return c.error }
+
+// nuevoCircuito: cuentan como falla solo las de disponibilidad (red, timeout, 429 y 5xx). Cada réplica
+// tiene el suyo, en memoria.
+func nuevoCircuito(abierto time.Duration) *gobreaker.CircuitBreaker[resultadoBusqueda] {
+	return gobreaker.NewCircuitBreaker[resultadoBusqueda](gobreaker.Settings{
+		Name:         "elasticsearch",
+		MaxRequests:  1,       // en semiabierto deja pasar una búsqueda de prueba
+		Timeout:      abierto, // tiempo abierto antes de probar de nuevo
+		ReadyToTrip:  func(conteo gobreaker.Counts) bool { return conteo.ConsecutiveFailures >= fallasParaAbrir },
+		IsSuccessful: func(err error) bool { return !errors.Is(err, ErrNoDisponible) },
+		IsExcluded:   func(err error) bool { return errors.As(err, new(cancelada)) },
+		OnStateChange: func(_ string, de, a gobreaker.State) {
+			slog.Warn("cambió el estado del circuit breaker", "dependencia", "elasticsearch", "de", de.String(), "a", a.String())
+			metricas.EstadoCircuito.WithLabelValues("elasticsearch").Set(float64(a))
+		},
+	})
 }
 
 // ConAlias usa otro alias: los tests no tocan el índice del servicio.
 func ConAlias(urlBase, alias string) *Cliente {
 	return &Cliente{url: strings.TrimRight(urlBase, "/"), alias: alias,
 		// Cada llamada a Elasticsearch lleva el track id del pedido (ADR-020).
-		http: &http.Client{Transport: observabilidad.Transporte(http.DefaultTransport)}}
+		http:     &http.Client{Transport: observabilidad.Transporte(http.DefaultTransport)},
+		circuito: nuevoCircuito(tiempoAbierto)}
 }
 
 func Nuevo(urlBase string) *Cliente {
@@ -187,12 +225,27 @@ func resultadoEscritura(estado int, respuesta []byte) error {
 
 // Buscar devuelve los ids de la página pedida y el total, en el orden de los resultados. Los datos del
 // producto y el precio vigente los pone después Catálogo: el índice no decide qué se vende.
+// Pasa por el circuit breaker: con Elasticsearch caído, responde ErrNoDisponible sin esperar el timeout.
 func (c *Cliente) Buscar(ctx context.Context, f modelo.FiltroProductos) ([]string, int64, error) {
 	if f.Pagina*f.Tamano > ventanaMaxima {
 		v := &modelo.ErrorValidacion{}
 		v.Agregar("pagina", "la búsqueda llega hasta el resultado %d: agregá filtros para acotarla", ventanaMaxima)
 		return nil, 0, v
 	}
+	r, err := c.circuito.Execute(func() (resultadoBusqueda, error) {
+		ids, total, err := c.buscar(ctx, f)
+		if err != nil && ctx.Err() != nil {
+			return resultadoBusqueda{}, cancelada{err}
+		}
+		return resultadoBusqueda{ids, total}, err
+	})
+	if errors.Is(err, gobreaker.ErrOpenState) || errors.Is(err, gobreaker.ErrTooManyRequests) {
+		return nil, 0, fmt.Errorf("%w: circuito abierto", ErrNoDisponible)
+	}
+	return r.ids, r.total, err
+}
+
+func (c *Cliente) buscar(ctx context.Context, f modelo.FiltroProductos) ([]string, int64, error) {
 	ctx, cancelar := context.WithTimeout(ctx, tiempoBusqueda)
 	defer cancelar()
 	estado, respuesta, err := c.pedirJSON(ctx, http.MethodPost, "/"+c.alias+"/_search", consulta(f))

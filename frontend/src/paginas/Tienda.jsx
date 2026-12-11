@@ -3,43 +3,16 @@ import { Link, useSearchParams } from 'react-router';
 import { consultarDisponibilidad, ErrorApi, listarProductos } from '../api.js';
 import { nombreCategoria } from '../dominio.js';
 import Filtros, { Orden } from '../componentes/Filtros.jsx';
+import Portada from '../componentes/Portada.jsx';
 import TarjetaProducto from '../componentes/TarjetaProducto.jsx';
 
 const TAMANO_PAGINA = 12;
 const NOMBRES_FILTRO = ['q', 'categoria', 'talle', 'color', 'precioMin', 'precioMax', 'orden', 'pagina'];
 
 function Cabecera({ filtros }) {
-  if (filtros.q) {
-    return <section className="cabecera-busqueda"><p>Resultados para</p><h1>“{filtros.q}”</h1></section>;
-  }
-  if (filtros.categoria) {
-    return <section className="cabecera-busqueda"><p>Categoría</p><h1>{nombreCategoria(filtros.categoria)}</h1></section>;
-  }
-  return (
-    <section className="portada">
-      <div className="portada-estrellas" aria-hidden="true" />
-      <div className="portada-interior">
-        <p className="portada-volanta">Colección online</p>
-        <h1>Ropa con <em>órbita</em> propia.</h1>
-        <p className="portada-texto">Tu talle, tu color, tu estilo.<br />Comprá online, con cuenta o sin ella.</p>
-      </div>
-      {/* El anillo va en dos mitades: la trasera (y la luna mientras la recorre) se dibuja antes que el planeta y con una
-          máscara que la borra donde el planeta la tapa; la delantera va encima. */}
-      <svg className="portada-astro" viewBox="0 0 400 400" aria-hidden="true">
-        <mask id="portada-detras" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400">
-          <rect width="400" height="400" fill="#fff" stroke="none" />
-          <circle cx="200" cy="200" r="104" fill="#000" stroke="none" />
-        </mask>
-        <g mask="url(#portada-detras)">
-          <path d="M 12 200 A 188 46 0 0 1 388 200" transform="rotate(-24 200 200)" />
-          <circle className="astro-luna astro-luna-detras" cx="42" cy="262" r="9" />
-        </g>
-        <circle className="astro-planeta" cx="200" cy="200" r="104" />
-        <path d="M 388 200 A 188 46 0 0 1 12 200" transform="rotate(-24 200 200)" />
-        <circle className="astro-luna astro-luna-delante" cx="42" cy="262" r="9" />
-      </svg>
-    </section>
-  );
+  if (filtros.q) return <section className="cabecera-busqueda"><h1>Resultados para “{filtros.q}”</h1></section>;
+  if (filtros.categoria) return <section className="cabecera-busqueda"><h1>{nombreCategoria(filtros.categoria)}</h1></section>;
+  return <Portada />;
 }
 
 function Paginas({ pagina, paginas, alCambiar }) {
@@ -47,14 +20,14 @@ function Paginas({ pagina, paginas, alCambiar }) {
   const visibles = [...new Set([1, pagina - 1, pagina, pagina + 1, paginas])].filter((n) => n >= 1 && n <= paginas).sort((a, b) => a - b);
   return (
     <nav className="paginas" aria-label="Páginas">
-      <button type="button" disabled={pagina <= 1} onClick={() => alCambiar(pagina - 1)} aria-label="Página anterior">←</button>
+      <button type="button" disabled={pagina <= 1} onClick={() => alCambiar(pagina - 1)} aria-label="Página anterior"><svg viewBox="0 0 12 12" aria-hidden="true"><polyline points="7.5,3 4.5,6 7.5,9" /></svg></button>
       {visibles.map((n, i) => (
         <span key={n} className="paginas-grupo">
           {i > 0 && n - visibles[i - 1] > 1 && <span aria-hidden="true">…</span>}
           <button type="button" aria-current={n === pagina ? 'page' : undefined} onClick={() => alCambiar(n)}>{n}</button>
         </span>
       ))}
-      <button type="button" disabled={pagina >= paginas} onClick={() => alCambiar(pagina + 1)} aria-label="Página siguiente">→</button>
+      <button type="button" disabled={pagina >= paginas} onClick={() => alCambiar(pagina + 1)} aria-label="Página siguiente"><svg viewBox="0 0 12 12" aria-hidden="true"><polyline points="4.5,3 7.5,6 4.5,9" /></svg></button>
     </nav>
   );
 }

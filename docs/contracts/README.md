@@ -116,7 +116,7 @@ Los datos para transferir son los de FAV: alias `FAV.ALIAS`, titular `Cielo Stel
 
 **Límite de uso.** 60 pedidos por minuto por grupo, sumando todas las operaciones, con ráfagas de 20. El exceso recibe `429` con el header `Retry-After`.
 
-**Correlación.** Se puede enviar `X-Correlation-Id` para seguir una operación en los logs de los dos sistemas. FAV lo devuelve siempre; si no se envía, genera uno.
+**Correlación.** Se puede enviar `X-Correlation-Id` para seguir una operación en los logs de los dos sistemas. Hasta 100 caracteres ASCII (sin acentos ni ñ). FAV lo devuelve siempre; si no se envía o no cumple, genera uno.
 
 ---
 

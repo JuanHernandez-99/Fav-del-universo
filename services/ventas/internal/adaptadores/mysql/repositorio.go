@@ -108,8 +108,8 @@ func (r *Repositorio) ModificarVenta(ctx context.Context, id string, cambio func
 	return resultado, err
 }
 
-func (r *Repositorio) RegistrarAvisoPago(ctx context.Context, pagoID, ventaID string, cambio func(*dominio.Venta) ([]dominio.TipoTarea, []dominio.Mail, error)) error {
-	err := r.enTransaccion(ctx, func(tx *sql.Tx) error {
+func (r *Repositorio) RegistrarAvisoPago(ctx context.Context, pagoID, ventaID string, cambio func(*dominio.Venta) ([]dominio.TipoTarea, []dominio.Mail, error)) (procesado bool, err error) {
+	err = r.enTransaccion(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO pagos (pago_id, venta_id) VALUES (?, ?)`, pagoID, ventaID); err != nil {
 			return err
 		}
@@ -117,9 +117,9 @@ func (r *Repositorio) RegistrarAvisoPago(ctx context.Context, pagoID, ventaID st
 		return err
 	})
 	if esClaveDuplicada(err) {
-		return nil // aviso repetido
+		return false, nil // aviso repetido
 	}
-	return err
+	return err == nil, err
 }
 
 func (r *Repositorio) ProcesarEvento(ctx context.Context, mensajeID, ventaID string, cambio func(*dominio.Venta) ([]dominio.Mail, error)) (bool, error) {

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | Aceptada · Reemplaza a [ADR-007](ADR-007-cache.md) solo en el motor: Memcached en lugar de Redis |
+| **Estado** | Aceptada · Reemplaza a [ADR-007](ADR-007-cache.md) solo en el motor: Memcached en lugar de Redis. Vencimiento actualizado el 09/12/2026: 30 min, configurable (ver "Cambios") |
 | **Fecha** | 09/11/2026 |
 | **Decisión de la consigna** | D7 · Caché |
 | **Relacionadas** | [ADR-007](ADR-007-cache.md) (qué se cachea e invalidación, siguen vigentes), [ADR-011](ADR-011-observabilidad.md) (alertas) |
@@ -15,7 +15,7 @@ ADR-007 eligió Redis sin compararlo con las opciones vistas en clase: ccache y 
 
 **Se usa Memcached, compartido entre las réplicas, con 64 MB y sin persistencia.** Solo cambia `internal/cache`, porque el resto de Catálogo usa la interfaz `Cache`.
 
-**No cambia** lo que define ADR-007: qué se cachea, cache-aside, invalidación por generación, vencimiento de 5 minutos con variación, pausa de 5 s tras un error, `singleflight` y las métricas.
+**No cambia** lo que define ADR-007: qué se cachea, cache-aside, invalidación por generación, vencimiento con variación (5 minutos hasta el 09/12/2026; ahora 30, ver "Cambios"), pausa de 5 s tras un error, `singleflight` y las métricas.
 
 ### Diferencias con Redis que hubo que resolver
 
@@ -103,3 +103,32 @@ Probado el 09/11/2026:
 - **Alertas:** `CacheNoDisponible` e `InvalidacionDeCacheFallida` completaron el ciclo (`observabilidad/probar_alertas.sh`).
 
 **Sin probar:** la tienda en el navegador, Memcached en la nube, una expulsión real por falta de memoria y un valor de más de 1 MB fuera de los tests.
+
+
+## Cambios
+
+### 09/12/2026 · Vencimiento de 30 minutos, configurable
+
+**Antes:** 5 minutos más hasta un 20 %, fijo en el código (ADR-007).
+
+**Ahora:** `CACHE_VENCIMIENTO`, por defecto `30m`, con la misma variación. Es una duración de Go (`30m`, `1h`, `90s`).
+
+**Por qué.** Lo editado en el panel se ve enseguida por la generación, con cualquier vencimiento. El vencimiento solo pesa en lo que no pasa por el panel: un cambio directo en MongoDB, una recarga de `catalogo-init` o una invalidación fallida. Con 5 minutos, la caché se volvía a cargar desde MongoDB seis veces más seguido sin ganar nada en lo que edita el administrador.
+
+**Configurable** para mostrar en la demo un cambio directo en MongoDB sin esperar 30 minutos (`CACHE_VENCIMIENTO=1m`) y ajustarlo por entorno sin tocar el código.
+
+**Valor inválido:** Catálogo no arranca y el log dice por qué. Rango de 1 s a 600 h: Memcached toma más de 30 días como una fecha, y la entrada vencería al instante.
+
+**Costo aceptado:** un cambio directo en MongoDB o una invalidación fallida se ven hasta 36 minutos después, en lugar de 6. Para forzarlo: editar en el panel o `docker compose restart memcached`.
+
+**Las promociones no se atrasan:** se cachean todas, y cuáles están vigentes se decide en cada pedido con la hora actual. Una promoción empieza y termina a su hora con cualquier vencimiento.
+
+**Validación (09/12/2026):**
+- Tests del valor por defecto, del configurado y de los valores inválidos.
+- En Memcached, las entradas vencen entre 30,8 y 36 minutos.
+- Con `1m`: un cambio directo en MongoDB apareció en la tienda a los 66 s de guardada la entrada.
+- Una edición por la API de administración se vio a los 74 ms.
+- Con Memcached apagado, 462 de 462 pedidos respondieron 200.
+- `abc`, `0` y `721h` cortan el arranque con un error claro.
+
+**Sin probar:** esperar los 30 minutos completos y la nube.

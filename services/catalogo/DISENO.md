@@ -31,7 +31,7 @@ Viene del diseño hecho para el TP de MongoDB, sin lo que era solo de esa entreg
 | D14 | **El CRUD completo va bajo `/v1/admin/productos`** | Un solo recurso para crear, obtener, actualizar, eliminar y listar. `GET /v1/productos` queda libre para la ruta pública del contrato |
 | D15 | **Códigos de error propios, con el estilo de Inventario** | `PEDIDO_INVALIDO` (400), `PRODUCTO_NO_ENCONTRADO` (404), `VARIANTE_DUPLICADA` (409), `CONFLICTO_DE_VERSION` (409), `VARIANTE_INEXISTENTE` (400 en el lote, 404 en la ficha; ver sección 7) |
 
-| D16 | **CORS opcional, apagado por defecto** | Lo activa la variable `CORS_ORIGENES` (orígenes separados por coma). En FAV queda apagado: CORS lo maneja el gateway, y si los dos mandaran las cabeceras el navegador rechazaría la respuesta |
+| D16 | **CORS opcional, apagado por defecto** | Lo activa la variable `CORS_ORIGENES` (orígenes separados por coma). En FAV queda apagado: la tienda y la API comparten origen detrás del gateway, así que no hace falta CORS (ADR-017). Sirve para una página de otro origen, como Swagger UI. Si algún día también lo hiciera el gateway, hay que dejarlo en uno solo: con las cabeceras dos veces, el navegador rechaza la respuesta |
 
 ---
 
@@ -317,6 +317,16 @@ Los precios se devuelven en **pesos con 2 decimales** (`number`), como el contra
 - **Carga:** el servicio `catalogo-init` del Compose corre al levantar. Aplica siempre `db/scripts/01_…` (colecciones, esquema e índices; idempotente) y carga los datos **solo si `productos` está vacía**, así nunca borra lo que cargó el administrador. Variables: `CATALOGO_CARGA` (`minimo` o `completa`) y `CATALOGO_RECARGAR=true`, que vacía las colecciones y vuelve a cargar.
 - `db/scripts/03_verificar.js` comprueba que toda categoría referenciada exista, que los ids de variante sean únicos, que cada talle pertenezca al sistema del producto y que ninguna promoción tenga la vigencia invertida.
 - Las promociones del conjunto completo tienen fechas fijas de noviembre y diciembre de 2026: con el tiempo quedan vencidas.
+- Los JSON son semillas: la base vive en el volumen `mongo-catalogo-data`. Lo que se carga desde el panel queda en la base, no en los archivos, y se pierde solo con `docker compose down -v` o `CATALOGO_RECARGAR=true`. Detalle de cada archivo en `db/datos/README.md`.
+
+### Ver y cambiar la base
+
+En local, MongoDB escucha en `127.0.0.1:27017` (solo desde la máquina; en la nube no se publica). Con Compass: `mongodb://catalogo:cambiar@localhost:27017/catalogo?authSource=admin` (usuario y clave de `.env`).
+
+| Cambio | Tienda (caché) | Búsqueda por texto |
+|---|---|---|
+| Desde el panel (API) | Al instante: escribir invalida la caché | Se actualiza sola con `ProductoCambiado` (segundos) |
+| Directo en MongoDB | Puede tardar hasta el vencimiento de la caché (30 min, hasta 36). Para forzarlo: `docker compose restart memcached` | No se entera: no hay evento. Un producto nuevo no aparece y un nombre nuevo no se encuentra hasta `POST /v1/admin/busqueda/reconstruir` |
 
 ---
 
