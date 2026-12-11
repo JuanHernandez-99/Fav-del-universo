@@ -7,9 +7,8 @@ import (
 )
 
 // ConCORS deja que una página de otro origen (Swagger UI) llame a la API desde el navegador.
-// origenes es la lista separada por comas de CORS_ORIGENES. Vacía no hace nada (D16): el gateway
-// de FAV se encarga de CORS y si el servicio también mandara las cabeceras, el navegador
-// rechazaría la respuesta.
+// origenes es la lista separada por comas de CORS_ORIGENES. Vacía no hace nada (D16): la tienda y la
+// API se sirven desde el mismo origen (el gateway, ADR-017), así que en FAV no hace falta CORS.
 //
 // Envuelve al router y no es una ruta más: el preflight es un OPTIONS que ninguna de las rutas
 // ("POST /v1/...") atendería.

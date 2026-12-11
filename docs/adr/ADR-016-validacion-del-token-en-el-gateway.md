@@ -9,6 +9,10 @@
 
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido, sin confirmar.
 
+> **Actualización 09/12/2026 (identidad):** el gateway también vacía `X-User-Id`, `X-User-Email` y `X-User-Role` en las rutas que no validan el token (por ejemplo, `/v1/productos`). Antes, en esas rutas un encabezado inventado por el cliente llegaba al servicio y, desde [ADR-021](ADR-021-busqueda-de-logs-por-cliente.md), habría quedado en los logs (`gateway/templates/default.conf.template`). En la nube, los puertos de los servicios no se publican, y `desplegar/verificar.sh` comprueba que estén cerrados.
+
+> **Actualización 09/12/2026:** la tabla de rutas suma `/v1/disponibilidad` y `/v1/pedidos/{id}` de la capacidad publicada (contratos 1.1.0 y 1.3.0, ADR-008), que también usan `X-API-Key`.
+
 ## Contexto
 
 La consigna pide un punto de entrada único con autenticación. ADR-001 decidió que el gateway valide el token **sin llamar a Usuarios**, para que comprar no dependa de ese servicio. El gateway es nginx gratuito, que no valida JWT por sí solo. Hasta ahora el panel usaba una clave provisoria, `X-Admin-Key`.
@@ -30,12 +34,12 @@ La consigna pide un punto de entrada único con autenticación. ADR-001 decidió
 |---|---|---|---|---|
 | Panel: `/inventario/`, `/catalogo/`, `/ventas/v1/admin/` | `401` | `401` | `403` | Pasa |
 | Tienda: `/ventas/v1/compras…`, `/ventas/v1/mis-compras…` | Pasa como invitado; "Mis compras" da `401` | `401` | Pasa | Pasa |
-| Capacidad publicada: `/v1/productos`, `/v1/pedidos` | Usa `X-API-Key` (ADR-008) | — | — | — |
+| Capacidad publicada: `/v1/productos`, `/v1/disponibilidad`, `/v1/pedidos`, `/v1/pedidos/{id}` | Usa `X-API-Key` (ADR-008) | — | — | — |
 | Lectura de la tienda: `/catalogo/v1/tienda/productos…`, `/inventario/v1/disponibilidad` | Pasa | Pasa, sin leerlo | Pasa | Pasa |
 | `/ventas/v1/pagos/aviso` | Lo valida Ventas con la firma | — | — | — |
 | `/usuarios/v1/registro`, `/usuarios/v1/sesiones` | Públicas | — | — | — |
 
-- **La identidad sale solo del token:** nginx pisa los `X-User-Id`, `X-User-Email` y `X-User-Role` que mande el cliente.
+- **La identidad sale solo del token:** nginx pisa los `X-User-Id`, `X-User-Email` y `X-User-Role` que mande el cliente, y en las rutas sin token los vacía.
 - **Un token vencido en la tienda da `401`,** no se trata como invitado: la compra quedaría sin asociar a la cuenta.
 - **El token no llega a los servicios:** nginx borra `Authorization`, porque no lo necesitan.
 - **`X-Admin-Key` deja de existir.**

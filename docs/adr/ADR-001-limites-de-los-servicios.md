@@ -155,6 +155,6 @@ El catálogo lo sirve Catálogo, la disponibilidad Inventario y los pedidos Vent
 | Inventario no conoce nombres ni precios | **Confirmado.** Maneja `varianteId`; los nombres se componen en el frontend (decisión 3). |
 | Consulta de stock de varias variantes | **Implementado:** `GET /v1/stock?variantes=…` (en lote). |
 | Lista de variantes con "stock a corregir" | **Implementado:** `GET /v1/stock/a-corregir`. |
-| Relación con el gimnasio | Inventario consume su capacidad (ADR-018). Falta reflejarla como relación entre servicios en los diagramas. |
+| Relación con el gimnasio | Inventario consume su capacidad (ADR-018). Está en los diagramas de contexto y de contenedores. |
 | Ventas llega a Inventario y a Catálogo | Por la entrada interna `:8081` del gateway. |
 | Compra sin Usuarios | Comprobado el 04/11/2026: una sesión ya iniciada compra con Usuarios detenido. |

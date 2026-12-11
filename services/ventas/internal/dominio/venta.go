@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/mail"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -68,8 +69,12 @@ func (m Medio) Vigencia() time.Duration {
 	return 48 * time.Hour
 }
 
-// MaxItems es el límite por reserva que impone Inventario (ADR-008).
+// MaxItems es el máximo de variantes distintas por venta (RN-13): más es venta por mayor y se trata directo con FAV.
+// Coincide con el límite por reserva de Inventario.
 const MaxItems = 20
+
+// MaxUnidadesTienda es el máximo de unidades de una misma variante en una compra online (RN-13): más es venta por mayor.
+const MaxUnidadesTienda = 5
 
 // Item es una línea de la venta, con la copia de los datos del catálogo al momento de vender:
 // una venta registrada conserva su precio aunque el catálogo cambie (HU-05.1).
@@ -124,17 +129,21 @@ func TotalDe(items []Item) int64 {
 
 // ---------- Validaciones de entrada ----------
 
+// dominioCompleto pide un dominio con punto y una terminación de 2 letras o más: net/mail acepta "ana@gmail".
+// Es la misma regla que aplica Usuarios al registrarse.
+var dominioCompleto = regexp.MustCompile(`@[^@]+\.\p{L}[\p{L}\d-]*[\p{L}\d]$`)
+
 // ValidarCompra revisa una compra online antes de llamar a nadie (RN-11, RN-18).
 func ValidarCompra(clave, email string, medio Medio, lineas []LineaPedido) error {
 	var ev ErrorValidacion
 	validarClave(&ev, clave)
-	if _, err := mail.ParseAddress(email); err != nil || len(email) > 254 {
-		ev.agregar("email", "es obligatorio y debe ser un email válido")
+	if direccion, err := mail.ParseAddress(email); err != nil || direccion.Address != email || len(email) > 254 || !dominioCompleto.MatchString(email) {
+		ev.agregar("email", "es obligatorio y debe ser un email válido, por ejemplo ana@gmail.com")
 	}
 	if medio != MedioMercadoPago && medio != MedioTransferencia {
 		ev.agregar("medioPago", "debe ser MERCADO_PAGO o TRANSFERENCIA")
 	}
-	validarLineas(&ev, lineas, 0)
+	validarLineas(&ev, lineas, MaxUnidadesTienda)
 	return ev.comoError()
 }
 
@@ -169,7 +178,7 @@ func validarClave(ev *ErrorValidacion, clave string) {
 	}
 }
 
-// validarLineas revisa los ítems. maxCantidad en 0 significa sin máximo por variante (RN-13).
+// validarLineas revisa los ítems. maxCantidad en 0 significa sin máximo por variante.
 func validarLineas(ev *ErrorValidacion, lineas []LineaPedido, maxCantidad int) {
 	if len(lineas) == 0 || len(lineas) > MaxItems {
 		ev.agregar("items", "debe tener entre 1 y %d variantes", MaxItems)

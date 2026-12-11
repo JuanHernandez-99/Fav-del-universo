@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { consultarStockGimnasio, detallesDeVariantes, ErrorApi, listarReposiciones, moverStock, obtenerProductoAdmin } from '../../api.js';
+import { consultarStockGimnasio, detallesDeVariantes, ErrorApi, listarReposiciones, moverStock } from '../../api.js';
 import { claveDelPedido, olvidarClave } from '../../compra/compra.js';
 import { useSesion } from '../../sesion/contexto.jsx';
 import { cantidadValida } from './stock.js';
-import { Buscar } from './PanelStock.jsx';
+import ElegirVariante from './ElegirVariante.jsx';
+import { textoStock } from './elegirVariante.js';
 import { conDetalle, estadoReposicion, explicarRechazoReposicion } from './gimnasio.js';
 
 const talleLegible = (t) => (t === 'U' ? 'Único' : t);
@@ -64,36 +65,24 @@ function StockEnGimnasio({ token, version, fallo }) {
   );
 }
 
-function NuevaReposicion({ token, fallo, alEnviar }) {
-  const [productoId, setProductoId] = useState(null);
-  const [producto, setProducto] = useState(null);
-  const [varianteId, setVarianteId] = useState('');
+function NuevaReposicion({ token, version, fallo, alEnviar }) {
+  const [elegida, setElegida] = useState(null); // { nombre, varianteId, color, talle, fisico }
   const [cantidad, setCantidad] = useState('');
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
 
-  useEffect(() => {
-    if (!productoId) return undefined;
-    let vigente = true;
-    setProducto(null);
-    setError('');
-    obtenerProductoAdmin(productoId, token)
-      .then((p) => { if (vigente) { setProducto(p); setVarianteId(p.variantes[0]?.varianteId ?? ''); } })
-      .catch((e) => { if (vigente && !fallo(e)) setError('No pudimos cargar el producto. Probá en un rato.'); });
-    return () => { vigente = false; };
-  }, [productoId, token, fallo]);
-
   const enviar = async (e) => {
     e.preventDefault();
-    if (!varianteId) { setError('Elegí una variante.'); return; }
+    if (!elegida) { setError('Elegí una variante.'); return; }
     if (!cantidadValida(cantidad)) { setError('La cantidad tiene que ser un número entero mayor a 0.'); return; }
-    const cuerpo = { varianteId, cantidad: Number(cantidad) };
+    const cuerpo = { varianteId: elegida.varianteId, cantidad: Number(cantidad) };
     setEnviando(true);
     setError('');
     try {
       await moverStock(token, 'reposiciones', cuerpo, claveDelPedido({ tipo: 'REPOSICION', items: [], ...cuerpo }));
       olvidarClave();
       setCantidad('');
+      setElegida(null);
       alEnviar();
     } catch (falla) {
       if (!fallo(falla)) setError(explicarRechazoReposicion(falla));
@@ -106,24 +95,25 @@ function NuevaReposicion({ token, fallo, alEnviar }) {
     <section className="gimnasio-seccion">
       <h2>Enviar una reposición</h2>
       <p className="local-fisico">Descuenta del stock físico ahora y se le informa al gimnasio en segundo plano: si no responde, se reintenta sola.</p>
-      <Buscar token={token} alElegir={setProductoId} />
+      <ElegirVariante token={token} alFallar={fallo} exigeStock version={version} elegidas={elegida ? { [elegida.varianteId]: 1 } : {}}
+        alElegir={(producto, variante) => { setError(''); setElegida({ ...variante, nombre: producto.nombre }); }} />
       <form className="stock-movimiento" onSubmit={enviar} noValidate>
-        {producto && <p><strong>{producto.nombre}</strong></p>}
         <div className="stock-campos">
-          <label className="acceso-campo">
-            <span>Variante</span>
-            <select value={varianteId} onChange={(ev) => setVarianteId(ev.target.value)} disabled={!producto}>
-              {!producto && <option value="">Buscá un producto</option>}
-              {producto?.variantes.map((v) => <option key={v.varianteId} value={v.varianteId}>{v.color} · {talleLegible(v.talle)}</option>)}
-            </select>
-          </label>
+          <div className="acceso-campo">
+            <span>Prenda</span>
+            <p className="elegir-elegida" role="status">
+              {elegida
+                ? <><strong>{elegida.nombre}</strong> · {elegida.color} · {talleLegible(elegida.talle)} <small>{textoStock(elegida.fisico)}</small></>
+                : 'Elegí una variante arriba'}
+            </p>
+          </div>
           <label className="acceso-campo">
             <span>Cantidad</span>
             <input inputMode="numeric" value={cantidad} onChange={(ev) => { setError(''); setCantidad(ev.target.value); }} placeholder="Unidades" />
           </label>
         </div>
         {error && <p className="acceso-error" role="alert">{error}</p>}
-        <button type="submit" className="boton" disabled={enviando || !producto}>{enviando ? 'Enviando…' : 'Enviar al gimnasio'}</button>
+        <button type="submit" className="boton" disabled={enviando || !elegida}>{enviando ? 'Enviando…' : 'Enviar al gimnasio'}</button>
       </form>
     </section>
   );
@@ -192,7 +182,7 @@ export default function PanelGimnasio() {
       <p className="local-bajada">Ropa de FAV en consignación en la tienda del gimnasio. Si el gimnasio no responde, el resto de la tienda sigue funcionando.</p>
       <StockEnGimnasio token={sesion.token} version={version} fallo={fallo} />
       {mensaje && <p className="panel-mensaje local-registrada" role="status">{mensaje}</p>}
-      <NuevaReposicion token={sesion.token} fallo={fallo} alEnviar={() => { setMensaje('Reposición registrada. Las unidades ya salieron del stock físico.'); setVersion((v) => v + 1); }} />
+      <NuevaReposicion token={sesion.token} version={version} fallo={fallo} alEnviar={() => { setMensaje('Reposición registrada. Las unidades ya salieron del stock físico.'); setVersion((v) => v + 1); }} />
       <Reposiciones token={sesion.token} version={version} fallo={fallo} />
     </div>
   );

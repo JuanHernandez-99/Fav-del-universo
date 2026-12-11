@@ -1,59 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { buscarProductosAdmin, consultarStockAdmin, ErrorApi, registrarVentaLocal, sugerirMontoLocal } from '../../api.js';
+import { consultarStockAdmin, ErrorApi, registrarVentaLocal, sugerirMontoLocal } from '../../api.js';
 import { agregar, cambiarCantidad, quitar } from '../../carrito/carrito.js';
 import { claveDelPedido, olvidarClave } from '../../compra/compra.js';
-import { formatearPrecio, nombreCategoria, TALLES } from '../../dominio.js';
+import { formatearPrecio } from '../../dominio.js';
 import { useSesion } from '../../sesion/contexto.jsx';
 import { fisicoDespues, leerMonto, lineasParaSugerencia, MAXIMO_LINEAS, MEDIOS_LOCAL } from './ventaLocal.js';
-
-const ESPERA_BUSQUEDA = 300;
-
-function Buscador({ token, alElegir, alFallar }) {
-  const [texto, setTexto] = useState('');
-  const [resultados, setResultados] = useState(null);
-
-  useEffect(() => {
-    const q = texto.trim();
-    if (q.length < 2) { setResultados(null); return undefined; }
-    const control = new AbortController();
-    const temporizador = setTimeout(() => {
-      buscarProductosAdmin(token, q, { signal: control.signal })
-        .then((r) => setResultados(r.items))
-        .catch((e) => { if (!control.signal.aborted) { setResultados([]); alFallar(e); } });
-    }, ESPERA_BUSQUEDA);
-    return () => { clearTimeout(temporizador); control.abort(); };
-  }, [texto, token, alFallar]);
-
-  return (
-    <section className="local-buscador">
-      <label className="acceso-campo">
-        <span>Buscar la prenda</span>
-        <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Nombre o descripción, por ejemplo “jean”" />
-      </label>
-      {resultados?.length === 0 && <p className="panel-vacio">No hay prendas con ese texto.</p>}
-      {resultados?.length > 0 && (
-        <ul className="local-resultados">
-          {resultados.map((p) => (
-            <li key={p.productoId}>
-              <p className="local-producto">
-                <strong>{p.nombre}</strong> <small>{nombreCategoria(p.categoria)}</small>
-                {!p.publicado && <span className="resultado-estado neutro">No publicado</span>}
-              </p>
-              <div className="local-variantes">
-                {[...p.variantes].sort((a, b) => a.color.localeCompare(b.color) || TALLES.indexOf(a.talle) - TALLES.indexOf(b.talle)).map((v) => (
-                  <button key={v.varianteId} type="button" onClick={() => alElegir(p, v)}>
-                    {v.color} · {v.talle === 'U' ? 'Único' : v.talle}
-                  </button>
-                ))}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
+import ElegirVariante from './ElegirVariante.jsx';
+import Signo from '../../componentes/Signo.jsx';
 
 export default function PanelVentaLocal() {
   const { sesion, cerrar } = useSesion();
@@ -104,9 +58,11 @@ export default function PanelVentaLocal() {
   const elegir = (producto, variante) => {
     setRegistrada(null);
     setError('');
-    setLineas((actuales) => (actuales.length >= MAXIMO_LINEAS && !actuales.some((l) => l.varianteId === variante.varianteId)
-      ? actuales
-      : agregar(actuales, { varianteId: variante.varianteId, nombre: producto.nombre, talle: variante.talle, color: variante.color })));
+    if (lineas.length >= MAXIMO_LINEAS && !lineas.some((l) => l.varianteId === variante.varianteId)) {
+      setError(`Una venta admite hasta ${MAXIMO_LINEAS} variantes distintas: más es venta por mayor y se trata directo con FAV (RN-13).`);
+      return;
+    }
+    setLineas((actuales) => agregar(actuales, { varianteId: variante.varianteId, nombre: producto.nombre, talle: variante.talle, color: variante.color }));
   };
 
   const registrar = async (e) => {
@@ -145,11 +101,12 @@ export default function PanelVentaLocal() {
         </p>
       )}
 
-      <Buscador token={token} alElegir={elegir} alFallar={fallo} />
+      <ElegirVariante token={token} alElegir={elegir} alFallar={fallo} version={registrada?.ventaId}
+        elegidas={Object.fromEntries(lineas.map((l) => [l.varianteId, l.cantidad]))} />
 
       <form onSubmit={registrar} className="local-formulario">
         <h2>Prendas vendidas</h2>
-        {lineas.length === 0 ? <p className="panel-vacio">Todavía no agregaste prendas. Buscalas arriba.</p> : (
+        {lineas.length === 0 ? <p className="panel-vacio">Todavía no agregaste prendas. Elegilas arriba.</p> : (
           <ul className="local-lineas">
             {lineas.map((l) => {
               const queda = despues[l.varianteId];
@@ -167,9 +124,9 @@ export default function PanelVentaLocal() {
                   </div>
                   <div className="carrito-acciones">
                     <div className="cantidad cantidad-chica">
-                      <button type="button" aria-label={`Quitar una unidad de ${l.nombre}`} disabled={l.cantidad <= 1} onClick={() => setLineas((a) => cambiarCantidad(a, l.varianteId, l.cantidad - 1))}>−</button>
+                      <button type="button" aria-label={`Quitar una unidad de ${l.nombre}`} disabled={l.cantidad <= 1} onClick={() => setLineas((a) => cambiarCantidad(a, l.varianteId, l.cantidad - 1))}><Signo /></button>
                       <output aria-label="Cantidad">{l.cantidad}</output>
-                      <button type="button" aria-label={`Sumar una unidad de ${l.nombre}`} onClick={() => setLineas((a) => cambiarCantidad(a, l.varianteId, l.cantidad + 1))}>+</button>
+                      <button type="button" aria-label={`Sumar una unidad de ${l.nombre}`} onClick={() => setLineas((a) => cambiarCantidad(a, l.varianteId, l.cantidad + 1))}><Signo mas /></button>
                     </div>
                     <button type="button" className="boton-texto" onClick={() => setLineas((a) => quitar(a, l.varianteId))}>Quitar</button>
                   </div>

@@ -9,6 +9,8 @@
 
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido, sin confirmar.
 
+> **Actualización 09/12/2026:** la tabla de métricas cubre los cuatro servicios. Catálogo y Usuarios exponen `http_pedidos_total` y `http_duracion_segundos`; Catálogo suma las de la caché (ADR-019), y los cuatro, `logs_descartados_total` (ADR-020).
+
 > **Cómo se sigue un pedido y dónde se ven los logs:** lo decide [ADR-020](ADR-020-logs-y-track-id-modelo-catedra.md). Allí está también por qué se cambió la primera implementación. Este ADR queda con lo que sigue vigente: métricas, objetivo de servicio, tablero y alertas.
 
 ## Contexto
@@ -37,18 +39,25 @@ El SPEC pide dos cosas que no se resuelven mirando cada servicio por separado:
 
 La consigna pide tablero y alerta, sin fijar herramientas: son decisión del grupo.
 
-### 2. Métricas de Inventario y Ventas
+### 2. Métricas de los servicios
 
 | Métrica | Tipo | Etiquetas | Responde |
 |---|---|---|---|
 | `http_pedidos_total` | Contador | `ruta`, `metodo`, `codigo` | Pedidos y errores por código (por ejemplo, los 404) |
 | `http_duracion_segundos` | Histograma | `ruta`, `metodo` | Latencia (p50, p95, p99) |
-| `dependencia_llamadas_total` | Contador | `dependencia`, `resultado` | Fallas del gimnasio: `ok`, `error`, `rechazada`, `circuito_abierto` |
-| `circuit_breaker_estado` | Gauge | `dependencia` | 0 cerrado, 1 semiabierto, 2 abierto (ADR-010) |
+| `dependencia_llamadas_total` | Contador | `dependencia`, `resultado` | Llamadas a otros sistemas: `ok`, `error`, `rechazada`, `circuito_abierto`. En Inventario, al gimnasio; en Ventas, a Catálogo, Inventario, Mercado Pago y el mail |
+| `circuit_breaker_estado` | Gauge | `dependencia` | 0 cerrado, 1 semiabierto, 2 abierto (ADR-010): `gimnasio`, `mercadopago` y `elasticsearch` |
 | `proceso_elementos_total` | Contador | `proceso` | Reservas vencidas, reposiciones y eventos enviados; en Ventas, tareas ejecutadas y mails enviados |
 | `mensajes_consumidos_total` | Contador | `resultado` | Solo Ventas: `ok`, `reintento` y `fallido` (los que van a la DLQ) |
 | `reposiciones_por_estado` | Gauge | `estado` | Solo Inventario: reposiciones en cada estado (ADR-018) |
 | `reposicion_pendiente_antiguedad_segundos` | Gauge | — | Solo Inventario: cuánto espera la pendiente más antigua |
+| `cache_operaciones_total` | Contador | `recurso`, `resultado` | Solo Catálogo: lecturas de la caché (ficha, listado, promociones) por `acierto`, `fallo`, `error` u `omitida` |
+| `cache_lecturas_fuente_total` | Contador | `recurso` | Solo Catálogo: lecturas a MongoDB para completar la caché |
+| `cache_invalidaciones_total` | Contador | `resultado` | Solo Catálogo: invalidaciones, `ok` o `error` |
+| `cache_evicciones` | Gauge | — | Solo Catálogo: claves que Memcached expulsó por falta de memoria |
+| `logs_descartados_total` | Contador | `motivo` | Los cuatro servicios: líneas que no llegaron a `mysql-logs` (`cola_llena`, `base_no_disponible`, `apagado`); siguen en stdout (ADR-020) |
+
+`http_pedidos_total` y `http_duracion_segundos` están en los cuatro servicios; las demás, donde se indica.
 
 La etiqueta `ruta` es el **patrón** registrado (`/v1/reservas/{id}`), no la URL, para no crear una serie por cada id.
 
@@ -76,7 +85,7 @@ Umbrales de cada alerta:
 | `UsuariosCaido`, `RabbitMQCaido` | No responde, durante 30 s | Alta |
 | `ErroresDelServidor` | Más del 5 % de 5xx en un servicio, durante 1 minuto. No cuenta el `503` del stock del gimnasio, porque es una degradación prevista | Crítica |
 | `LatenciaAlta` | p95 de un servicio mayor a 300 ms, durante 2 minutos | Alta |
-| `CircuitoGimnasioAbierto` | Circuit breaker abierto, durante 30 s | Alta |
+| `CircuitoGimnasioAbierto` | Circuit breaker abierto o probando, durante 30 s | Alta |
 | `ReposicionBloqueada` | El gimnasio rechaza nuestra credencial | Crítica |
 | `ReposicionARevisar` | Hay una reposición en conflicto | Alta |
 | `ReposicionPendienteAntigua` | Una reposición espera hace más de 10 minutos | Alta |

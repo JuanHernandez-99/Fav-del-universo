@@ -17,6 +17,8 @@ type cacheFalsa struct {
 	generacion int64
 	consultas  int
 	err        error
+	// vencimientos: con qué vencimiento se guardó cada entrada.
+	vencimientos []time.Duration
 }
 
 func nuevaCache() *cacheFalsa { return &cacheFalsa{datos: map[string][]byte{}} }
@@ -44,11 +46,12 @@ func (c *cacheFalsa) Leer(_ context.Context, clave string) ([]byte, bool, error)
 	return v, ok, c.err
 }
 
-func (c *cacheFalsa) Guardar(_ context.Context, clave string, valor []byte, _ time.Duration) error {
+func (c *cacheFalsa) Guardar(_ context.Context, clave string, valor []byte, vencimiento time.Duration) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.err == nil {
 		c.datos[clave] = valor
+		c.vencimientos = append(c.vencimientos, vencimiento)
 	}
 	return c.err
 }
@@ -334,5 +337,49 @@ func TestLaHuellaDistingueLosFiltros(t *testing.T) {
 			t.Errorf("el cambio %d da la misma clave", i)
 		}
 		vistas[h] = true
+	}
+}
+
+func TestLaEntradaVenceSegunLoConfigurado(t *testing.T) {
+	casos := []struct {
+		nombre   string
+		opciones []Opcion
+		base     time.Duration
+	}{
+		{"por defecto, 30 minutos", nil, 30 * time.Minute},
+		{"configurado en 1 minuto", []Opcion{ConVencimientoCache(time.Minute)}, time.Minute},
+	}
+	for _, c := range casos {
+		t.Run(c.nombre, func(t *testing.T) {
+			cache := nuevaCache()
+			s := Nuevo(&repoCache{producto: remera()}, append([]Opcion{ConCache(cache)}, c.opciones...)...)
+			if _, err := s.ObtenerDeTienda(context.Background(), "remera"); err != nil {
+				t.Fatal(err)
+			}
+			if len(cache.vencimientos) == 0 {
+				t.Fatal("no se guardó nada en la caché")
+			}
+			// Hasta 20 % más, para que las entradas cargadas juntas no venzan juntas.
+			for _, v := range cache.vencimientos {
+				if v < c.base || v >= c.base+c.base/5 {
+					t.Fatalf("vencimiento %s, esperado entre %s y %s", v, c.base, c.base+c.base/5)
+				}
+			}
+		})
+	}
+}
+
+func TestVencimientoCache(t *testing.T) {
+	validos := map[string]time.Duration{"": 30 * time.Minute, "30m": 30 * time.Minute, "1h": time.Hour, "90s": 90 * time.Second, "1s": time.Second}
+	for valor, esperado := range validos {
+		if d, err := VencimientoCache(valor); err != nil || d != esperado {
+			t.Errorf("%q: %s, %v; esperado %s", valor, d, err, esperado)
+		}
+	}
+	// "30" sin unidad, 0, negativo, menos de 1 s, y más de 30 días, que Memcached tomaría como una fecha.
+	for _, valor := range []string{"abc", "30", "0", "-5m", "500ms", "31d", "721h"} {
+		if d, err := VencimientoCache(valor); err == nil {
+			t.Errorf("%q: aceptado como %s", valor, d)
+		}
 	}
 }

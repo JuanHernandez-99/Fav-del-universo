@@ -1,5 +1,6 @@
 // Las 10 consultas del TP (consigna 5.3 y DISENO.md sección 6), más una extra de búsqueda de texto.
 // Cada una responde una pregunta del dominio y tiene objetivo, comando y resultado esperado.
+// FAV no las usa: son del TP. Necesitan el catálogo genérico (datos/productos.json y promociones.json).
 //
 // Uso, desde la raíz del repo, con los datos de volumen cargados (CARGA=completa):
 //   docker compose exec -T mongo-catalogo sh -c 'mongosh --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin catalogo' < services/catalogo/db/consultas.js

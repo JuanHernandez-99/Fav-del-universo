@@ -130,7 +130,12 @@ func (s *Servicio) crearConReserva(ctx context.Context, clave, huella string, ba
 		return dominio.Venta{}, dominio.ErrClaveReutilizada
 	}
 	if !repetida {
-		slog.InfoContext(ctx, "venta creada", "venta_id", v.ID, "canal", v.Canal, "medio", v.Medio, "total", v.Total, "reserva_id", v.ReservaID)
+		atributos := []any{"venta_id", v.ID, "canal", v.Canal, "medio", v.Medio, "total", v.Total, "reserva_id", v.ReservaID}
+		if v.Email != "" {
+			// El del comprador, también si es invitado: así se encuentra la compra en Grafana por su email (ADR-021).
+			atributos = append(atributos, "email", v.Email)
+		}
+		slog.InfoContext(ctx, "venta creada", atributos...)
 	}
 	return guardada, nil
 }
@@ -233,7 +238,7 @@ func (s *Servicio) AvisoPago(ctx context.Context, firma, pedidoID, pagoID string
 		return nil // todavía sin resultado: llegará otro aviso
 	}
 	ctx = s.conTrackIDDeLaVenta(ctx, pago.VentaID, "aviso de pago recibido", "pago_id", pago.ID)
-	err = s.repo.RegistrarAvisoPago(ctx, pago.ID, pago.VentaID, func(v *dominio.Venta) ([]dominio.TipoTarea, []dominio.Mail, error) {
+	procesado, err := s.repo.RegistrarAvisoPago(ctx, pago.ID, pago.VentaID, func(v *dominio.Venta) ([]dominio.TipoTarea, []dominio.Mail, error) {
 		if pago.Estado == puertos.PagoAprobado {
 			tareas, mails := s.aplicarPago(v)
 			return tareas, mails, nil
@@ -250,8 +255,11 @@ func (s *Servicio) AvisoPago(ctx context.Context, firma, pedidoID, pagoID string
 		slog.WarnContext(ctx, "aviso de pago de una venta inexistente", "pago_id", pago.ID, "venta_id", pago.VentaID)
 		return nil
 	}
-	if err == nil {
+	switch {
+	case err == nil && procesado:
 		slog.InfoContext(ctx, "aviso de pago aplicado", "venta_id", pago.VentaID, "pago_id", pago.ID, "estado_pago", pago.Estado)
+	case err == nil:
+		slog.InfoContext(ctx, "aviso de pago repetido, se descarta", "venta_id", pago.VentaID, "pago_id", pago.ID)
 	}
 	return err
 }

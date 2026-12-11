@@ -5,6 +5,8 @@
 //   - GET  /checkout/{id}:        esa página, con botones para aprobar o rechazar.
 //   - POST /checkout/{id}/aprobar y /rechazar: resuelve el pago y envía el aviso a notification_url.
 //     Con ?duplicar=1 envía el mismo aviso dos veces, para probar la idempotencia.
+//     Si Ventas no responde 2xx, reintenta el aviso en segundo plano, como el proveedor real
+//     (esperas en AVISO_REINTENTOS; por defecto 10s, 30s, 1m, 2m y 5m).
 //   - GET  /v1/payments/{id}:     estado del pago.
 //
 // Para probar una caída alcanza con detener el contenedor.
@@ -50,6 +52,8 @@ type simulador struct {
 	urlPublica string
 	secreto    string
 	cliente    *http.Client
+
+	reintentos []time.Duration // esperas entre reintentos del aviso
 
 	mu           sync.Mutex
 	preferencias map[string]preferencia
@@ -127,6 +131,9 @@ func (s *simulador) resolver(estado string) http.HandlerFunc {
 			resultados[i] = s.avisar(r.Context(), p.NotificationURL, nuevo.ID, i)
 		}
 		slog.Info("pago resuelto", "pago", nuevo.ID, "estado", estado, "venta", p.ExternalReference, "respuestas_al_aviso", resultados)
+		if !exitoso(resultados[len(resultados)-1]) {
+			go s.reintentarAviso(p.NotificationURL, nuevo.ID)
+		}
 		// Desde el navegador, una página. Desde un script (fetch, curl), el detalle en JSON.
 		if strings.Contains(r.Header.Get("Accept"), "text/html") {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -163,6 +170,39 @@ func (s *simulador) avisar(ctx context.Context, destino string, pagoID int64, in
 	return res.StatusCode
 }
 
+func exitoso(codigo int) bool { return codigo >= 200 && codigo < 300 }
+
+// reintentarAviso vuelve a enviar el aviso mientras Ventas no responda 2xx, con las esperas configuradas.
+// Ventas ignora un pago ya procesado, así que un aviso de más no tiene efecto. Los reintentos viven en
+// memoria: si el simulador se reinicia, se pierden.
+func (s *simulador) reintentarAviso(destino string, pagoID int64) {
+	for i, espera := range s.reintentos {
+		time.Sleep(espera)
+		codigo := s.avisar(context.Background(), destino, pagoID, 100+i)
+		slog.Info("reintento del aviso", "pago", pagoID, "intento", i+1, "respuesta", codigo)
+		if exitoso(codigo) {
+			return
+		}
+	}
+	slog.Warn("aviso sin entregar: se agotaron los reintentos", "pago", pagoID)
+}
+
+// leerReintentos interpreta AVISO_REINTENTOS ("10s,30s,1m"). Vacía usa el valor por defecto.
+func leerReintentos(texto string) ([]time.Duration, error) {
+	if strings.TrimSpace(texto) == "" {
+		texto = "10s,30s,1m,2m,5m"
+	}
+	var esperas []time.Duration
+	for _, parte := range strings.Split(texto, ",") {
+		d, err := time.ParseDuration(strings.TrimSpace(parte))
+		if err != nil || d <= 0 {
+			return nil, fmt.Errorf("AVISO_REINTENTOS inválido: %q", parte)
+		}
+		esperas = append(esperas, d)
+	}
+	return esperas, nil
+}
+
 func (s *simulador) consultarPago(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	s.mu.Lock()
@@ -183,9 +223,15 @@ func escribirJSON(w http.ResponseWriter, codigo int, cuerpo any) {
 
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("servicio", "mercadopago-simulador"))
+	reintentos, err := leerReintentos(os.Getenv("AVISO_REINTENTOS"))
+	if err != nil {
+		slog.Error("configuración inválida", "error", err)
+		os.Exit(1)
+	}
 	s := &simulador{
 		urlPublica:   os.Getenv("URL_PUBLICA"),
 		secreto:      os.Getenv("MERCADOPAGO_WEBHOOK_SECRET"),
+		reintentos:   reintentos,
 		cliente:      &http.Client{Timeout: 10 * time.Second},
 		preferencias: map[string]preferencia{},
 		pagos:        map[int64]pago{},

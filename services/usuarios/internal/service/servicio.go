@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/mail"
+	"regexp"
 	"strings"
 	"time"
 
@@ -60,7 +61,7 @@ func (s *Servicio) Registrar(ctx context.Context, email, contrasena string) (mod
 	}
 	u, err := s.crear(ctx, email, contrasena, modelo.RolComprador)
 	if err == nil {
-		slog.InfoContext(ctx, "usuario registrado", "usuario_id", u.ID)
+		slog.InfoContext(ctx, "usuario registrado", "usuario_id", u.ID, "email", u.Email)
 	}
 	return u, err
 }
@@ -68,18 +69,26 @@ func (s *Servicio) Registrar(ctx context.Context, email, contrasena string) (mod
 // IniciarSesion devuelve un token con vencimiento (HU-18.3). Siempre calcula un hash, también si el
 // email no existe: la respuesta no revela si existe, ni por el mensaje ni por lo que tarda.
 func (s *Servicio) IniciarSesion(ctx context.Context, email, contrasena string) (modelo.Sesion, error) {
-	u, err := s.repo.PorEmail(ctx, normalizarEmail(email))
+	email = normalizarEmail(email)
+	u, err := s.repo.PorEmail(ctx, email)
 	if errors.Is(err, modelo.ErrUsuarioNoEncontrado) {
 		_ = bcrypt.CompareHashAndPassword(s.hashFalso, []byte(contrasena))
+		// Al comprador se le responde igual en los dos casos; el log sí distingue, para el soporte (ADR-021).
+		slog.WarnContext(ctx, "inicio de sesión fallido", "email", email, "motivo", "no existe la cuenta")
 		return modelo.Sesion{}, modelo.ErrCredenciales
 	}
 	if err != nil {
 		return modelo.Sesion{}, err
 	}
 	if bcrypt.CompareHashAndPassword([]byte(u.Hash), []byte(contrasena)) != nil {
+		slog.WarnContext(ctx, "inicio de sesión fallido", "email", email, "usuario_id", u.ID, "motivo", "contraseña incorrecta")
 		return modelo.Sesion{}, modelo.ErrCredenciales
 	}
-	return s.emitirToken(u)
+	sesion, err := s.emitirToken(u)
+	if err == nil {
+		slog.InfoContext(ctx, "sesión iniciada", "usuario_id", u.ID, "email", u.Email)
+	}
+	return sesion, err
 }
 
 // claims son los de ADR-001: sub, email, role, iat y exp.
@@ -150,10 +159,14 @@ func (s *Servicio) Listo(ctx context.Context) error { return s.repo.Ping(ctx) }
 // normalizarEmail evita dos cuentas para Ana@example.com y ana@example.com.
 func normalizarEmail(email string) string { return strings.ToLower(strings.TrimSpace(email)) }
 
+// dominioCompleto pide un dominio con punto y una terminación de 2 letras o más: net/mail acepta "ana@gmail".
+// Ventas aplica la misma regla al email del invitado.
+var dominioCompleto = regexp.MustCompile(`@[^@]+\.\p{L}[\p{L}\d-]*[\p{L}\d]$`)
+
 func validar(email, contrasena string) error {
 	v := &modelo.ErrorValidacion{}
-	if direccion, err := mail.ParseAddress(email); err != nil || direccion.Address != email || len(email) > 254 {
-		v.Agregar("email", "tiene que ser un email válido")
+	if direccion, err := mail.ParseAddress(email); err != nil || direccion.Address != email || len(email) > 254 || !dominioCompleto.MatchString(email) {
+		v.Agregar("email", "tiene que ser un email válido, por ejemplo ana@gmail.com")
 	}
 	if len(contrasena) < LargoMinimoContrasena {
 		v.Agregar("contrasena", fmt.Sprintf("tiene que tener al menos %d caracteres", LargoMinimoContrasena))

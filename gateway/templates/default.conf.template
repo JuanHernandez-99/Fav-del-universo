@@ -18,7 +18,7 @@ upstream inventario {
     keepalive 16;
 }
 
-# Catálogo: mismo criterio que Inventario.
+# Los demás upstreams siguen el mismo criterio que Inventario.
 upstream usuarios {
     zone usuarios 64k;
     server usuarios:8080 resolve max_fails=2 fail_timeout=10s;
@@ -45,14 +45,16 @@ upstream frontend {
 
 # Correlation id (el track id de ADR-020): se respeta el del cliente; si no viene, se usa el id del pedido de nginx
 # (ADR-005, punto 7). X-Track-ID, el nombre del modelo de la cátedra, se acepta si no viene X-Correlation-Id.
+# Solo se aceptan de 1 a 100 caracteres ASCII visibles o espacios: un byte que no es UTF-8 (la "é" que manda curl en
+# Windows) hacía fallar la compra al guardarla en MySQL y perder esos logs. Si no cumple, es como si no viniera.
 map $http_x_track_id $track_id_entrante {
-    ""      $request_id;
-    default $http_x_track_id;
+    default                $request_id;
+    "~^[\x20-\x7E]{1,100}$" $http_x_track_id;
 }
 
 map $http_x_correlation_id $correlacion {
-    ""      $track_id_entrante;
-    default $http_x_correlation_id;
+    default                $track_id_entrante;
+    "~^[\x20-\x7E]{1,100}$" $http_x_correlation_id;
 }
 
 # Una clave por grupo consumidor (ADR-008). El gimnasio ve el catálogo y la disponibilidad, pero no hace pedidos.
@@ -81,6 +83,14 @@ include /etc/nginx/proxy-confiable/*.conf;
 limit_req_zone $http_x_api_key zone=por_grupo:10m rate=60r/m;
 # Límite por IP en registro e inicio de sesión: frena los intentos masivos de adivinar contraseñas (ADR-015).
 limit_req_zone $binary_remote_addr zone=por_ip_sesion:10m rate=30r/m;
+# Límites por IP de la tienda y de las compras: frenan a un bot o un script, no a una persona. Valores en
+# LIMITE_TIENDA y LIMITE_COMPRAS (compose); para una prueba de carga desde una sola IP se suben (loadtest/README).
+#   Tienda: abrir un listado o una ficha son 2 pedidos (productos + disponibilidad); 20 por segundo por IP,
+#   con ráfagas de 40, deja margen a varias personas detrás de la misma IP (una casa, un wifi público).
+#   Compras: comprar y cancelar, que reservan y liberan stock; una persona hace pocas por minuto (por defecto 20,
+#   ráfagas de 10). "Mis compras" es una lectura y va con la tienda.
+limit_req_zone $binary_remote_addr zone=por_ip_tienda:10m rate=${LIMITE_TIENDA};
+limit_req_zone $binary_remote_addr zone=por_ip_compras:10m rate=${LIMITE_COMPRAS};
 limit_req_status 429;
 
 # Log de acceso en JSON, con el track id y la réplica que atendió cada pedido (upstream_addr). Queda en stdout:
@@ -93,6 +103,11 @@ proxy_http_version 1.1;
 proxy_set_header Connection "";
 proxy_set_header Host $host;
 proxy_set_header X-Correlation-Id $correlacion;
+# La identidad solo la pone el gateway después de validar el token (identidad.conf). En las rutas que no definen
+# sus encabezados, lo que mande el cliente en X-User-* se vacía: si no, quedaría en los logs (ADR-021).
+proxy_set_header X-User-Id "";
+proxy_set_header X-User-Email "";
+proxy_set_header X-User-Role "";
 proxy_connect_timeout 1s;
 proxy_read_timeout 5s;     # gateway → servicio: 5 s (ADR-005)
 proxy_send_timeout 5s;
@@ -223,6 +238,7 @@ server {
     # Tienda: productos publicados y si hay stock (HU-01). Públicas: no pasan los encabezados de identidad.
     # Estas rutas exactas ganan sobre /catalogo/ y /inventario/, que siguen siendo solo de administrador.
     location ~ ^/catalogo/v1/tienda/productos(/[^/]+)?$ {
+        limit_req zone=por_ip_tienda burst=40 nodelay;
         proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_set_header X-Correlation-Id $correlacion;
@@ -234,6 +250,7 @@ server {
     }
 
     location = /inventario/v1/disponibilidad {
+        limit_req zone=por_ip_tienda burst=40 nodelay;
         proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_set_header X-Correlation-Id $correlacion;
@@ -245,7 +262,17 @@ server {
 
     # Tienda: se puede comprar sin cuenta, así que el token es opcional. Si viene, tiene que ser válido.
     # "Mis compras" sin token la rechaza Ventas (HU-14.2).
-    location ~ ^/ventas/v1/(compras|compras/[^/]+/cancelar|mis-compras|mis-compras/[^/]+)$ {
+    location ~ ^/ventas/v1/(compras|compras/[^/]+/cancelar)$ {
+        limit_req zone=por_ip_compras burst=10 nodelay;
+        auth_request /_auth/opcional;
+        include /etc/nginx/snippets/identidad.conf;
+        rewrite ^/ventas/(.*)$ /$1 break;
+        proxy_pass http://ventas;
+    }
+
+    # "Mis compras" es una lectura: lleva el límite de la tienda, no el de comprar.
+    location ~ ^/ventas/v1/(mis-compras|mis-compras/[^/]+)$ {
+        limit_req zone=por_ip_tienda burst=40 nodelay;
         auth_request /_auth/opcional;
         include /etc/nginx/snippets/identidad.conf;
         rewrite ^/ventas/(.*)$ /$1 break;

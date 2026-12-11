@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import SugerenciaEmail from '../componentes/SugerenciaEmail.jsx';
+import { sugerirEmail } from '../email.js';
 import { useSesion } from '../sesion/contexto.jsx';
 import { rutaDeVuelta } from '../sesion/sesion.js';
 
@@ -28,6 +30,7 @@ export default function Acceso({ modo }) {
   const consulta = parametros.get('volver') ? `?volver=${encodeURIComponent(volver)}` : '';
 
   const [email, setEmail] = useState('');
+  const [emailSugerido, setEmailSugerido] = useState(null);
   const [contrasena, setContrasena] = useState('');
   const [verContrasena, setVerContrasena] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -90,8 +93,13 @@ export default function Acceso({ modo }) {
         <label className="acceso-campo">
           <span>Email</span>
           <input type="email" name="email" autoComplete="email" required autoFocus value={email}
-            aria-invalid={Boolean(errorCampo.email)} onChange={(e) => setEmail(e.target.value)} />
+            aria-invalid={Boolean(errorCampo.email)}
+            onChange={(e) => { setEmail(e.target.value); setEmailSugerido(null); }}
+            onBlur={() => esRegistro && setEmailSugerido(sugerirEmail(email))} />
           {errorCampo.email && <small role="alert">{errorCampo.email}</small>}
+          {esRegistro && emailSugerido && (
+            <SugerenciaEmail sugerido={emailSugerido} alUsar={(corregido) => { setEmail(corregido); setEmailSugerido(null); setErrorCampo({}); }} />
+          )}
         </label>
 
         <label className="acceso-campo">

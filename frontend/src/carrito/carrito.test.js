@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  agregar, calcularSubtotal, cambiarCantidad, contarUnidades, guardarCarrito, leerCarrito, quitar, revisar, sePuedeComprar,
+  agregar, calcularSubtotal, cambiarCantidad, contarUnidades, guardarCarrito, leerCarrito, quitar, revisar, sePuedeComprar, superaMaximo,
 } from './carrito.js';
 
 const remeraM = { varianteId: 'var-remera-blanca-m', productoId: 'prod-remera', nombre: 'Remera', talle: 'M', color: 'Blanco', precio: 15999.9 };
@@ -60,6 +60,19 @@ describe('revisar antes de comprar (HU-10.3)', () => {
     const revisados = revisar(items, { 'prod-remera': remeraPublicada }, { [remeraM.varianteId]: 1 });
     expect(revisados[0].problema).toBeUndefined();
     expect(sePuedeComprar(revisados)).toBe(true);
+  });
+
+  it('hasta 20 variantes distintas se puede comprar; con 21 es venta por mayor (RN-13)', () => {
+    const remeras = (n) => Array.from({ length: n }, (_, i) => ({ ...remeraM, varianteId: `var-remera-${i}`, cantidad: 1 }));
+    expect(sePuedeComprar(remeras(20))).toBe(true);
+    expect(superaMaximo(remeras(21))).toBe(true);
+    expect(sePuedeComprar(remeras(21))).toBe(false);
+  });
+
+  it('hasta 5 unidades de una variante se puede comprar; con 6 es venta por mayor (RN-13)', () => {
+    expect(sePuedeComprar([{ ...remeraM, cantidad: 5 }])).toBe(true);
+    expect(superaMaximo([{ ...remeraM, cantidad: 6 }])).toBe(true);
+    expect(sePuedeComprar([{ ...remeraM, cantidad: 6 }])).toBe(false);
   });
 
   it('sin stock se avisa y no se puede comprar', () => {

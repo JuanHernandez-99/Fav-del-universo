@@ -9,6 +9,18 @@
 
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido, sin confirmar. Los tiempos y reintentos se probaron con caídas y demoras provocadas, no con carga real (ADR-013).
 
+> **Actualización 10/12/2026:** el límite de pedidos del gateway (tabla de la sección 2) es por ruta:
+>
+> | Rutas | Clave | Límite | Por qué |
+> |---|---|---|---|
+> | Capacidad publicada (`/v1/*`) | Clave del grupo | 60 por minuto, ráfagas de 20 | Lo fija el contrato (ADR-008) |
+> | Registro e inicio de sesión | IP | 30 por minuto, ráfagas de 10 | Frena los intentos de adivinar contraseñas (ADR-015) |
+> | Tienda: listados, fichas, búsqueda, disponibilidad y "mis compras" | IP | 20 por segundo, ráfagas de 40 (`LIMITE_TIENDA`) | Una página son 2 pedidos: frena a un bot, no a varias personas detrás de la misma IP |
+> | Comprar y cancelar | IP | 20 por minuto, ráfagas de 10 (`LIMITE_COMPRAS`) | Una persona compra pocas veces por minuto; cada compra reserva stock y un bot podría apartarlo todo |
+> | Panel de administración y aviso de Mercado Pago | — | Sin límite | El panel exige token de administrador; el aviso lo valida la firma, y limitarlo podría perder un pago |
+>
+> El exceso recibe `429 LIMITE_EXCEDIDO` con `Retry-After`. En la nube la IP es la del comprador: Caddy la pasa en `X-Forwarded-For` y el gateway solo le cree a la IP fija de Caddy (`desplegar/proxy-confiable.conf`). Las pruebas de carga salen de una sola IP: para medir capacidad se suben `LIMITE_TIENDA` y `LIMITE_COMPRAS` (`loadtest/README.md`). Verificado en local: a 100 pedidos por segundo durante 3 s a la tienda, 201 de 301 recibieron `429`; en compras, el pedido 12 seguido.
+
 > **Actualización 14/10/2026:** la capacidad publicada quedó definida en el [ADR-008](ADR-008-contrato-propio.md): **catálogo y pedidos**, servida por Catálogo y Ventas. Las opciones A y B de la Entrega 1 se descartaron. Inventario consume la capacidad de un gimnasio ([ADR-018](ADR-018-consumo-del-gimnasio-contrato-real.md)).
 
 > **Actualización 04/11/2026:** [ADR-014](ADR-014-pagos-mails-y-orden-de-la-compra.md) resuelve los pendientes de Mercado Pago (simulador local) y de mail (Mailpit), y fija un tiempo total de 4,5 s por pedido en Ventas. Ver la validación al final.
@@ -37,7 +49,8 @@ ADR-001 fija qué servicios se hablan y dejó abierto si la confirmación de la 
 |---|---|---|
 | Frontend → Gateway → servicios | Síncrona (HTTP/JSON) | El usuario espera la respuesta. |
 | Ventas → Catálogo: precio vigente y datos de la variante | Síncrona | Hace falta para crear la venta (RN-22). |
-| Ventas → Inventario: reservar, liberar, **confirmar** y descontar | Síncrona | Ventas necesita saber el resultado para seguir. **Confirmar pasa a ser síncrono** (ver punto 4). |
+| Ventas → Inventario: reservar | Síncrona, dentro del pedido del comprador | Ventas necesita saber si hay stock para crear la venta. |
+| Ventas → Inventario: **confirmar**, liberar y descontar | Síncrona, pero fuera del pedido del usuario: Ventas guarda una tarea en la misma transacción que el cambio de la venta, y un proceso la envía con reintentos hasta que Inventario responde (ADR-004) | Un pago, una cancelación o una venta del local no se pierden si Inventario no responde. **Confirmar pasa a ser síncrono** con Inventario, que decide la carrera con el vencimiento (ver punto 4). |
 | Ventas → Mercado Pago: crear el pago | Síncrona | El comprador espera ser redirigido. |
 | Mercado Pago → Gateway → Ventas: aviso del pago | Síncrona (webhook) | Lo inicia Mercado Pago. |
 | Ventas → proveedor de mail | Asíncrona dentro de Ventas | No debe bloquear la venta (punto 6). |
@@ -52,7 +65,7 @@ El evento de dominio que pide la consigna es **`ReservaVencida`**: lo publica In
 
 | Llamada | Timeout | Reintentos | Cuándo se reintenta | Protección extra |
 |---|---|---|---|---|
-| Gateway → cualquier servicio | 5 s | No | — | Rate limiting por cliente |
+| Gateway → cualquier servicio | 5 s | No | — | Límite de pedidos por IP o por grupo, según la ruta (Actualización 10/12/2026) |
 | Ventas → Catálogo (precio) | 1 s | 1 | Timeout, conexión rechazada, 502, 503, 504 | Es una lectura: reintentar no tiene efectos |
 | Ventas → Inventario (reservar, liberar, confirmar, descontar) | 2 s | 2 (3 intentos en total), con espera de 200 ms y 400 ms más un componente aleatorio | Timeout, conexión rechazada, 502, 503, 504 | Clave de idempotencia en cada operación |
 | Ventas → Mercado Pago (crear pago) | 5 s | No: se reintenta la compra entera con la misma `Idempotency-Key`, que retoma solo el pago (ADR-014) | — | Circuit breaker: se abre tras 5 fallas seguidas y prueba de nuevo a los 30 s |
@@ -135,7 +148,7 @@ Cada pedido lleva un identificador de correlación (`X-Correlation-Id`). Si no v
 
 - **Si Inventario está caído cuando llega un pago aprobado,** la venta queda *Pendiente de pago* hasta que Inventario vuelva. Si mientras tanto vence la reserva, termina en *A verificar* (RN-14).
 - **Ventas depende de forma síncrona de Catálogo e Inventario para vender.** Se acota con timeouts y errores claros (ADR-010).
-- **Efectos asíncronos demorados:** si RabbitMQ cae, se atrasan el paso a *Vencida*, las variantes nuevas en Inventario y el índice.
+- **Efectos asíncronos demorados:** si RabbitMQ cae, se atrasan el paso a *Vencida* y el índice de búsqueda.
 - **Mails posiblemente duplicados** en una ventana de falla (HU-20.4).
 - **Más piezas para operar y probar:** outbox, procesos de publicación y envío, tablas de procesados y DLQ en cada servicio que publica o consume.
 

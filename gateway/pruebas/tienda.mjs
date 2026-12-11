@@ -20,7 +20,7 @@ const sinNormalizar = (method, path) => new Promise((ok, mal) => {
 // Reintenta cada 500 ms; por defecto, hasta 30 s.
 const esperar = async (cond, intentos = 60) => { for (let i = 0; i < intentos; i++) { try { if (await cond()) return true; } catch {} await new Promise((f) => setTimeout(f, 500)); } return false; };
 
-const sesion = await http('POST', `${GW}/usuarios/v1/sesiones`, { body: { email: 'admin@fav.example', contrasena: 'cambiar-admin-local' } });
+const sesion = await http('POST', `${GW}/usuarios/v1/sesiones`, { body: { email: process.env.ADMIN_EMAIL ?? 'admin@fav.example', contrasena: process.env.ADMIN_PASSWORD ?? 'cambiar-admin-local' } });
 const ADMIN = { Authorization: `Bearer ${sesion.json.token}` };
 const disponibilidad = async (...ids) => (await http('GET', `${GW}/inventario/v1/disponibilidad?variantes=${ids.join(',')}`)).json.items;
 const haceUnaHora = new Date(Date.now() - 36e5).toISOString(), enUnaHora = new Date(Date.now() + 36e5).toISOString();
@@ -88,6 +88,26 @@ const compra = await http('POST', `${GW}/ventas/v1/compras`, { headers: { 'Idemp
 check('la compra reserva la última', compra.status === 201, compra);
 check('reservada: baja a 0, al instante', (await disponibilidad(varM))[0].disponible === 0);
 check('sin ids: 400', (await http('GET', `${GW}/inventario/v1/disponibilidad`)).status === 400);
+
+console.log('\n--- Track id que no se puede guardar ---');
+// Va con node:http y no con fetch, que no deja elegir los bytes. Con \xE9 (la "é" de Windows), MySQL rechazaba el texto.
+const conId = (method, path, headers, body) => new Promise((ok, mal) => {
+  const p = request({ host: 'localhost', port: 8080, method, path, headers }, (r) => { r.resume(); ok({ status: r.statusCode, id: r.headers['x-correlation-id'] }); });
+  p.on('error', mal).end(body && Buffer.from(body)); // con un texto, Node manda también los encabezados en UTF-8
+});
+await new Promise((f) => setTimeout(f, 2500)); // lo anterior pudo agotar la ráfaga del límite por IP
+const rutaTienda = '/catalogo/v1/tienda/productos?tamano=1';
+for (const encabezado of ['X-Correlation-Id', 'X-Track-ID']) {
+  const r = await conId('GET', rutaTienda, { [encabezado]: 'prueba-Jos\xE9' });
+  check(`${encabezado} con bytes inválidos: se genera otro`, r.status === 200 && /^[0-9a-f]{32}$/.test(r.id), r);
+}
+check('de más de 100 caracteres: se genera otro', /^[0-9a-f]{32}$/.test((await conId('GET', rutaTienda, { 'X-Correlation-Id': 'a'.repeat(101) })).id));
+check('uno válido se respeta', (await conId('GET', rutaTienda, { 'X-Correlation-Id': 'OC-2026/0457:remera.1' })).id === 'OC-2026/0457:remera.1');
+check('X-Correlation-Id inválido y X-Track-ID válido: se usa el válido', (await conId('GET', rutaTienda, { 'X-Correlation-Id': '\xE9', 'X-Track-ID': 'remera-1' })).id === 'remera-1');
+await http('POST', `${GW}/inventario/v1/ingresos`, { headers: { ...ADMIN, 'Idempotency-Key': randomUUID() }, body: { varianteId: varL, canal: 'ONLINE', cantidad: 1 } });
+const compraRara = await conId('POST', '/ventas/v1/compras', { 'Content-Type': 'application/json', 'Idempotency-Key': randomUUID(), 'X-Correlation-Id': 'prueba-Jos\xE9' },
+  JSON.stringify({ email: 'ana@example.com', medioPago: 'TRANSFERENCIA', items: [{ varianteId: varL, cantidad: 1 }] }));
+check('con un id inválido se puede comprar igual', compraRara.status === 201, compraRara);
 
 console.log('\n--- Lo demás sigue protegido ---');
 for (const [metodo, ruta] of [

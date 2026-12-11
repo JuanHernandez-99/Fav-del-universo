@@ -9,10 +9,10 @@
   "version": 1,
   "refresh": "10s",
   "time": {
-    "from": "now-30m",
+    "from": "now-7d",
     "to": "now"
   },
-  "description": "Logs de los servicios guardados en mysql-logs (ADR-020). Pegar un track id (X-Correlation-Id de la respuesta) para seguir un pedido entre servicios.",
+  "description": "Logs de los servicios guardados en mysql-logs (ADR-020). Para encontrar lo que hizo un cliente, escribir su email, su id de usuario o el id de una venta en \"Buscar\" (ADR-021) y tocar un track id. Para seguir un pedido, pegar su track id (X-Correlation-Id de la respuesta).",
   "links": [
     {
       "title": "FAV · Estado general",
@@ -24,6 +24,24 @@
   ],
   "templating": {
     "list": [
+      {
+        "type": "textbox",
+        "name": "buscar",
+        "label": "Buscar (email, id de usuario o id de venta)",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ],
+        "description": "Muestra cada pedido de ese cliente en el rango de tiempo elegido (por defecto, los últimos 7 días)."
+      },
       {
         "type": "textbox",
         "name": "track_id",
@@ -129,6 +147,181 @@
   },
   "panels": [
     {
+      "id": 6,
+      "type": "table",
+      "title": "Actividad del cliente (completá Buscar)",
+      "datasource": {
+        "type": "mysql",
+        "uid": "mysql-logs"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 11
+      },
+      "description": "Un pedido por fila, el más nuevo arriba: los track ids donde aparece el email, el usuario o la venta buscados, y los que comparten una venta con ellos (por ejemplo, el aviso de pago). Tocar el track id muestra su traza abajo.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "mysql-logs"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "-- Actividad de un cliente: los track ids donde aparece el email, el usuario o la venta buscados, más los que\n-- comparten una venta con ellos (por ejemplo, el aviso de pago). Una fila por track id, la más nueva arriba.\nWITH buscado AS (\n  SELECT TRIM(${buscar:sqlstring}) AS valor\n), encontrados AS (\n  SELECT DISTINCT l.track_id\n  FROM app_logs l, buscado b\n  WHERE b.valor <> '' AND l.track_id <> '' AND $__timeFilter(l.created_at)\n    AND (l.email = LOWER(b.valor) OR l.usuario_id = b.valor OR l.venta_id = b.valor)\n), ventas AS (\n  SELECT DISTINCT l.venta_id FROM app_logs l JOIN encontrados e ON l.track_id = e.track_id WHERE l.venta_id IS NOT NULL\n), todos AS (\n  SELECT track_id FROM encontrados\n  UNION\n  SELECT l.track_id FROM app_logs l JOIN ventas v ON l.venta_id = v.venta_id WHERE l.track_id <> ''\n),\npasos AS (\n  -- Cada cosa distinta que pasó en el track id, con la hora en que pasó por primera vez.\n  SELECT l.track_id,\n         CASE WHEN l.message = 'pedido http'\n              THEN CONCAT(l.atributos->>'$.metodo', ' ', l.atributos->>'$.ruta', ' → ', l.atributos->>'$.codigo')\n              ELSE l.message END AS paso,\n         MIN(l.created_at) AS hora\n  FROM app_logs l JOIN todos t ON l.track_id = t.track_id\n  GROUP BY 1, 2\n), resumen AS (\n  SELECT l.track_id, MIN(l.created_at) AS inicio,\n         GROUP_CONCAT(DISTINCT l.stage ORDER BY l.stage SEPARATOR ', ') AS servicios,\n         SUM(l.level IN ('warn', 'error')) AS avisos, MAX(l.email) AS email, MAX(l.venta_id) AS venta\n  FROM app_logs l JOIN todos t ON l.track_id = t.track_id\n  GROUP BY l.track_id\n)\nSELECT r.inicio AS `Inicio`, r.track_id AS `Track id`,\n       (SELECT GROUP_CONCAT(p.paso ORDER BY p.hora SEPARATOR ' · ') FROM pasos p WHERE p.track_id = r.track_id) AS `Qué pasó`,\n       r.servicios AS `Servicios`, r.avisos AS `Avisos y errores`, r.email AS `Email`, r.venta AS `Venta`\nFROM resumen r\nORDER BY r.inicio DESC\nLIMIT 200"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true,
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Inicio"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Track id"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 280
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Ver la traza de este pedido",
+                    "url": "/d/fav-logs?var-track_id=${__value.raw}&${buscar:queryparam}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Servicios"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Avisos y errores"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Email"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 210
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Venta"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 290
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Avisos y errores"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
       "id": 3,
       "type": "timeseries",
       "title": "Logs por servicio",
@@ -138,7 +331,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 11,
         "w": 24,
         "h": 7
       },
@@ -194,7 +387,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 7,
+        "y": 18,
         "w": 24,
         "h": 7
       },
@@ -250,7 +443,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 25,
         "w": 24,
         "h": 20
       },
@@ -404,7 +597,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 34,
+        "y": 45,
         "w": 24,
         "h": 4
       },
@@ -464,14 +657,14 @@
     {
       "id": 5,
       "type": "table",
-      "title": "Tiempos del flujo (pegá un track id)",
+      "title": "Tiempos del flujo (elegí un track id)",
       "datasource": {
         "type": "mysql",
         "uid": "mysql-logs"
       },
       "gridPos": {
         "x": 0,
-        "y": 38,
+        "y": 49,
         "w": 24,
         "h": 16
       },

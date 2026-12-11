@@ -3,7 +3,7 @@
 |                             |                                                                                                                                                                                  |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Estado**                  | **Reemplazada en el motor por [ADR-019](ADR-019-cache-con-memcached.md)** (09/11/2026): Memcached en lugar de Redis. Lo demás sigue vigente: qué se cachea, invalidación y comportamiento ante fallas. Lo que dice sobre Redis y sus mediciones se conserva como historia. |
-| **Fecha**                   | 23/10/2026, actualizada el 08/11/2026                                                                                                                                            |
+| **Fecha**                   | 23/10/2026, actualizada el 08/11/2026 y el 09/12/2026 (vencimiento, ver ADR-019)                                                                                                                                          |
 | **Decisión de la consigna** | D7 · Caché                                                                                                                                                                       |
 | **Relacionadas**            | [ADR-003](ADR-003-persistencia.md) (Mongo), [ADR-006](ADR-006-busqueda.md) (búsqueda), [ADR-011](ADR-011-observabilidad.md) (métricas), [ADR-013](ADR-013-capacidad-y-costos.md) (medición) |
 
@@ -53,7 +53,7 @@ Redis corre sin persistencia, con `maxmemory 64mb` y `allkeys-lru`: si se pierde
 ### Claves, vencimiento e invalidación
 
 - **Clave:** `catalogo:v1:g{generación}:{producto:id | listado:huella | promociones}`. La huella identifica todos los filtros de la página.
-- **Vencimiento:** 5 minutos más hasta un 20 % de variación, para que no venzan todas juntas.
+- **Vencimiento:** 5 minutos más hasta un 20 % de variación, para que no venzan todas juntas. Desde el 09/12/2026, 30 minutos y configurable ([ADR-019](ADR-019-cache-con-memcached.md), "Cambios").
 - **Invalidación por generación:** al editar, publicar, despublicar, agregar una variante o cambiar una promoción, Catálogo sube un contador **después de escribir en Mongo**. Las claves anteriores dejan de leerse y vencen solas.
 
 **Por qué generación y no borrar la clave.** Con el borrado hay una carrera: alguien lee el dato viejo, otro escribe y borra, y el primero guarda lo viejo, que queda hasta el vencimiento. Con la generación, el primero lo guarda en una clave que ya nadie lee. Además, un cambio de producto afecta a muchos listados, y así no hace falta saber cuáles. El costo es que cualquier cambio vacía toda la caché; es aceptable porque hay un solo administrador y escribe poco.
@@ -64,7 +64,7 @@ Redis corre sin persistencia, con `maxmemory 64mb` y `allkeys-lru`: si se pierde
 |---|---|
 | Redis no responde | Espera hasta 100 ms, sin reintentos, y lee de Mongo. **El comprador no ve un error** |
 | Sigue caído | **Pausa de 5 s** tras cada error: esa réplica va directo a Mongo, sin intentar. Sin esto, cada lectura pagaría el tiempo de espera |
-| No se puede invalidar | La escritura no falla. El dato puede quedar viejo hasta 6 minutos. Queda en el log y en la métrica |
+| No se puede invalidar | La escritura no falla. El dato puede quedar viejo hasta que vence (6 minutos; 36 desde el cambio de ADR-019). Queda en el log y en la métrica |
 | Muchos pedidos iguales con la caché vacía | **`singleflight`:** una sola lectura a Mongo por clave y por réplica |
 | Entrada dañada | Cuenta como fallo y se reemplaza |
 
@@ -134,6 +134,7 @@ La corrida con errores coincidió con ediciones en la misma máquina, pero **la 
 | **Write-through / write-behind**             | Complican la escritura y arriesgan perder datos (write-behind). El catálogo se escribe poco: no hay ganancia.                                         |
 | **Guardar el precio ya calculado**           | Una promoción seguiría aplicándose después de vencer, hasta el vencimiento de la clave.                                                               |
 | **Cachear la disponibilidad con TTL corto**  | Aun con segundos de atraso, puede vender de más. El stock lo valida Inventario con una actualización condicional (ADR-004).                           |
+| **Una copia por producto; el listado guarda solo ids** | El listado y la ficha mostrarían siempre lo mismo, pero cada página lee más entradas y hay que resolver fallos parciales. Solo se notan distintos si se edita MongoDB por fuera de Catálogo; el panel invalida los dos a la vez (10/12/2026). |
 | **No cachear nada**                          | Con esta base y este volumen, la latencia sin límite de CPU casi no cambia. Pero la consigna la pide, y con una base chica la diferencia es enorme.   |
 
 ## Consecuencias
@@ -148,7 +149,7 @@ La corrida con errores coincidió con ediciones en la misma máquina, pero **la 
 
 - **Una pieza más** (Redis) y un nuevo modo de falla.
 - **Cualquier cambio vacía toda la caché.** Con muchas escrituras dejaría de servir.
-- **Datos levemente viejos,** hasta 6 minutos, si falla una invalidación.
+- **Datos levemente viejos,** hasta 6 minutos (36 desde el cambio de ADR-019), si falla una invalidación.
 - **Arranque en frío:** con el caché vacío, las lecturas van a Mongo. Esa ventana no se midió con la base limitada.
 - **`singleflight` y la pausa son por réplica:** con N réplicas, hasta N lecturas por clave.
 - **El precio mostrado puede diferir del cobrado** si la promoción cambió y falló la invalidación; el cobro siempre recalcula.

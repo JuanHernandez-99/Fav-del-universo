@@ -22,6 +22,9 @@ func TestCompraExigeEmailMedioEItems(t *testing.T) {
 		campo        string
 	}{
 		"invitado sin email (HU-11.2)":  {"clave-valida", "", MedioMercadoPago, lineas, "email"},
+		"email sin terminación":         {"clave-valida", "ana@gmail", MedioMercadoPago, lineas, "email"},
+		"email con terminación de 1":    {"clave-valida", "ana@gmail.c", MedioMercadoPago, lineas, "email"},
+		"email con nombre":              {"clave-valida", "Ana <ana@example.com>", MedioMercadoPago, lineas, "email"},
 		"efectivo no va online (RN-18)": {"clave-valida", "ana@example.com", MedioEfectivo, lineas, "medioPago"},
 		"sin clave":                     {"", "ana@example.com", MedioMercadoPago, lineas, "Idempotency-Key"},
 		"sin ítems":                     {"clave-valida", "ana@example.com", MedioMercadoPago, nil, "items"},
@@ -34,19 +37,27 @@ func TestCompraExigeEmailMedioEItems(t *testing.T) {
 			t.Errorf("%s: %v", nombre, err)
 		}
 	}
-	if err := ValidarCompra("clave-valida", "ana@example.com", MedioTransferencia, lineas); err != nil {
-		t.Errorf("compra válida rechazada: %v", err)
+	for _, email := range []string{"ana@example.com", "ana@ucc.edu.ar", "ana@gmail.cm", "Ana+fav@mi-tienda.com.ar"} {
+		if err := ValidarCompra("clave-valida", email, MedioTransferencia, lineas); err != nil {
+			t.Errorf("%s: compra válida rechazada: %v", email, err)
+		}
 	}
 }
 
-// RN-13: la tienda no tiene máximo de unidades; el contrato con el grupo externo, sí.
-func TestLimitesDelPedidoExterno(t *testing.T) {
-	once := []LineaPedido{{"var-remera", 11}}
+// RN-13: la tienda admite hasta 5 unidades por variante; el contrato con el grupo externo, hasta 10.
+func TestLimitesDeUnidadesPorVariante(t *testing.T) {
+	cinco, seis, once := []LineaPedido{{"var-remera", 5}}, []LineaPedido{{"var-remera", 6}}, []LineaPedido{{"var-remera", 11}}
+	if err := ValidarCompra("clave-valida", "ana@example.com", MedioTransferencia, cinco); err != nil {
+		t.Errorf("5 unidades en la tienda: %v", err)
+	}
+	if err := ValidarCompra("clave-valida", "ana@example.com", MedioTransferencia, seis); !errors.Is(err, ErrPedidoInvalido) {
+		t.Errorf("6 unidades en la tienda (venta por mayor): %v", err)
+	}
+	if err := ValidarPedidoExterno("clave-valida", "", []LineaPedido{{"var-remera", 10}}); err != nil {
+		t.Errorf("10 unidades en un pedido externo: %v", err)
+	}
 	if err := ValidarPedidoExterno("clave-valida", "", once); !errors.Is(err, ErrPedidoInvalido) {
 		t.Errorf("11 unidades en un pedido externo: %v", err)
-	}
-	if err := ValidarCompra("clave-valida", "ana@example.com", MedioTransferencia, once); err != nil {
-		t.Errorf("11 unidades en la tienda: %v", err)
 	}
 }
 

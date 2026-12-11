@@ -64,7 +64,8 @@ services:
       MONGO_HOST: mongo-catalogo:27017
       ELASTICSEARCH_URL: ${ELASTICSEARCH_URL-http://elasticsearch:9200} # vacía: busca en MongoDB (ADR-006)
       MEMCACHED_ADDR: ${MEMCACHED_ADDR-memcached:11211}
-      CACHE_ENABLED: ${CACHE_ENABLED:-true} # false: sin caché, para medir la diferencia (ADR-007)
+      CACHE_ENABLED: ${CACHE_ENABLED:-true} # false: sin caché, para medir la diferencia (ADR-007 y ADR-019)
+      CACHE_VENCIMIENTO: ${CACHE_VENCIMIENTO:-30m} # cuánto dura una entrada, más hasta 20 % (ADR-019)
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-fav}:${RABBITMQ_DEFAULT_PASS:-cambiar}@rabbitmq:5672/
       CAPACIDAD_PUBLICA_ACTIVA: ${CAPACIDAD_PUBLICA_ACTIVA:-true}
       MONGO_DB: ${MONGO_DB:-catalogo}
@@ -98,6 +99,8 @@ services:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-catalogo}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-cambiar}
     volumes: [mongo-catalogo-data:/data/db]
+    # Solo desde esta máquina (127.0.0.1), para ver la base con Compass o mongosh. En la nube se cierra.
+    ports: ["127.0.0.1:27017:27017"]
     # Con el volumen vacío, Mongo arranca primero un servidor temporal solo en localhost para crear el usuario,
     # y después se reinicia. Un ping a localhost daba "sano" en esa etapa y catalogo-init fallaba al conectarse.
     # Por la IP de la red, responde solo cuando ya terminó.
@@ -107,7 +110,7 @@ services:
       timeout: 5s
       retries: 5
 
-  # Caché de las lecturas de la tienda (ADR-007). Sin persistencia: se puede perder, porque los datos están en MongoDB.
+  # Caché de las lecturas de la tienda (ADR-007 y ADR-019). Sin persistencia: se puede perder, porque los datos están en MongoDB.
   memcached:
     image: memcached:1.6-alpine
     command: ["memcached", "-m", "64"] # 64 MB, sin persistencia: si se pierde, los datos están en MongoDB
@@ -147,8 +150,8 @@ services:
       MERCADOPAGO_WEBHOOK_SECRET: ${MERCADOPAGO_WEBHOOK_SECRET:-secreto-del-simulador}
       MAIL_FROM: ${MAIL_FROM:-ventas@fav.example}
       MAIL_ADMIN: ${MAIL_ADMIN:-admin@fav.example}
-      TRANSFERENCIA_ALIAS: ${TRANSFERENCIA_ALIAS:-FAV.EJEMPLO.ALIAS}
-      TRANSFERENCIA_TITULAR: ${TRANSFERENCIA_TITULAR:-FAV (ejemplo)}
+      TRANSFERENCIA_ALIAS: ${TRANSFERENCIA_ALIAS:-FAV.ALIAS}
+      TRANSFERENCIA_TITULAR: ${TRANSFERENCIA_TITULAR:-Cielo Stellantis}
     depends_on:
       mysql-ventas: { condition: service_healthy }
     restart: unless-stopped
@@ -171,6 +174,10 @@ services:
   # Eventos entre servicios (ADR-005). Inventario y Ventas arrancan aunque esté caído.
   rabbitmq:
     image: rabbitmq:3-management
+    # RabbitMQ guarda los datos en una carpeta con el nombre del host. Con hostname fijo y volumen con nombre,
+    # las colas y los mensajes sin consumir sobreviven a recrear el contenedor (ADR-005: colas durables).
+    hostname: rabbitmq
+    volumes: [rabbitmq-data:/var/lib/rabbitmq]
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-fav}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-cambiar}
@@ -241,7 +248,9 @@ services:
       CAPACIDAD_API_KEY: ${CAPACIDAD_API_KEY:-clave-grupo-proveedores}
       CAPACIDAD_API_KEY_GIMNASIO: ${CAPACIDAD_API_KEY_GIMNASIO:-clave-grupo-gimnasio}
       CAPACIDAD_PUBLICA_ACTIVA: ${CAPACIDAD_PUBLICA_ACTIVA:-true}
-      NGINX_ENVSUBST_FILTER: "^CAPACIDAD_" # no tocar las $variables de nginx
+      LIMITE_TIENDA: ${LIMITE_TIENDA:-20r/s}    # pedidos por IP a la tienda (listados, fichas, disponibilidad, mis compras)
+      LIMITE_COMPRAS: ${LIMITE_COMPRAS:-20r/m}  # pedidos por IP a comprar y cancelar
+      NGINX_ENVSUBST_FILTER: "^(CAPACIDAD|LIMITE)_" # no tocar las $variables de nginx
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./gateway/templates:/etc/nginx/templates:ro
@@ -264,9 +273,10 @@ services:
     environment:
       URL_PUBLICA: http://localhost:8096
       MERCADOPAGO_WEBHOOK_SECRET: ${MERCADOPAGO_WEBHOOK_SECRET:-secreto-del-simulador}
+      AVISO_REINTENTOS: ${AVISO_REINTENTOS:-10s,30s,1m,2m,5m} # si Ventas no responde, reintenta el aviso
     ports: ["8096:8080"]
 
-  # Gimnasio: capacidad consumida, con el contrato supuesto (ADR-009).
+  # Gimnasio: capacidad consumida, con su contrato real (ADR-018). Mock hasta tener su URL.
   gimnasio-mock:
     image: wiremock/wiremock:3.9.1
     command: ["--global-response-templating", "--disable-banner"]
@@ -277,6 +287,7 @@ services:
   # ---------- Observabilidad (ADR-011 y ADR-020) ----------
   # Logs de los servicios (ADR-020): infraestructura de observabilidad, como Prometheus, no datos de negocio.
   # 001 crea app_logs y 002 los usuarios (los servicios solo insertan; Grafana solo lee), al crear el volumen.
+  # Los cambios posteriores del esquema los aplica mysql-logs-init, también sobre un volumen que ya existe.
   mysql-logs:
     image: mysql:8.4
     environment:
@@ -293,6 +304,17 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+
+  # Migraciones de mysql-logs para volúmenes que ya existen (ADR-021): las aplica una sola vez y termina.
+  mysql-logs-init:
+    image: mysql:8.4
+    entrypoint: ["sh", "/migraciones/migrar.sh"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${LOGS_MYSQL_ROOT_PASSWORD:-cambiar}
+    volumes:
+      - ./observabilidad/mysql-logs-init:/migraciones:ro
+    depends_on:
+      mysql-logs: { condition: service_healthy }
 
   prometheus:
     image: prom/prometheus:v3.5.0
@@ -335,5 +357,6 @@ volumes:
   mysql-ventas-data:
   mysql-usuarios-data:
   mysql-logs-data:
+  rabbitmq-data:
   jwt-privada:
   jwt-publica:

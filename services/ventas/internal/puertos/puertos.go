@@ -19,8 +19,8 @@ type Repositorio interface {
 	// ModificarVenta bloquea la venta y aplica cambio, que devuelve las tareas y mails a guardar junto con el estado nuevo.
 	ModificarVenta(ctx context.Context, id string, cambio func(*dominio.Venta) ([]dominio.TipoTarea, []dominio.Mail, error)) (dominio.Venta, error)
 	// RegistrarAvisoPago hace lo mismo que ModificarVenta, salvo que el pago ya se haya procesado:
-	// el id de pago es único, así un aviso repetido no tiene efecto (HU-11.6).
-	RegistrarAvisoPago(ctx context.Context, pagoID, ventaID string, cambio func(*dominio.Venta) ([]dominio.TipoTarea, []dominio.Mail, error)) error
+	// el id de pago es único, así un aviso repetido no tiene efecto (HU-11.6). procesado es false si ya se había procesado.
+	RegistrarAvisoPago(ctx context.Context, pagoID, ventaID string, cambio func(*dominio.Venta) ([]dominio.TipoTarea, []dominio.Mail, error)) (procesado bool, err error)
 	// ProcesarEvento aplica el cambio una sola vez por id de mensaje, en la misma transacción (ADR-005, punto 5).
 	ProcesarEvento(ctx context.Context, mensajeID, ventaID string, cambio func(*dominio.Venta) ([]dominio.Mail, error)) (procesado bool, err error)
 

@@ -1,8 +1,10 @@
 # SPEC — FAV Tienda Online
 
-> **Versión 0.12** · 11/11/2026 · Documento vivo: se actualiza con cada decisión.
+> **Versión 0.13** · 10/12/2026 · Documento vivo: se actualiza con cada decisión.
 >
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido por el equipo, sin confirmar con el cliente · ~~tachado~~ descartado, se conserva el número para no romper referencias.
+>
+> **Cambios en 0.13:** RN-13 pasa a tener un máximo de 20 variantes distintas por compra y por venta del local (ya estaba en el código), y de 5 unidades por variante en la compra online; más es venta por mayor y se trata directo con FAV. CU-04 suma el flujo alternativo **b** (Inventario no responde), que ya estaba en el código. HU-18 suma la validación del email (criterio 5).
 >
 > **Cambios en 0.12:** se definen el alcance y la acumulación de las promociones según lo implementado en Catálogo (RN-05, HU-05.6) y se quita **[propuesta]** de lo que ya está implementado. HU-03.6 refleja que Inventario registra la variante con su primer ingreso. RNF-02 pasa de trazas a track id (ADR-020).
 >
@@ -109,13 +111,13 @@ El proyecto tiene un doble objetivo: cumplir el Trabajo Práctico Integrador de 
 | RN-10 | Una transferencia de stock no puede mover más unidades que las disponibles (sin contar las reservadas). Queda registrada: quién, cuándo, cuánto, origen y destino. | Equipo |
 | RN-11 | La compra sin cuenta exige como mínimo el email. El comprador registrado usa el email de su cuenta. Los datos de envío se incorporan cuando se implementen los envíos (RN-16). | Cliente + equipo |
 | RN-12 | Toda venta registra canal, monto cobrado y medio de pago. | Equipo |
-| RN-13 | No hay mínimo ni máximo de unidades ni de monto por compra. | Equipo |
-| RN-14 | Si una transferencia se confirma cuando la reserva ya venció, la venta no se confirma sola: pasa a *A verificar* y el administrador recibe un aviso. Se aplica lo mismo a un pago de Mercado Pago aprobado con la reserva vencida. | Cliente (transferencia) y equipo (Mercado Pago). **[?]** cómo se resuelve |
+| RN-13 | Una compra (online o del local) admite hasta **20 variantes distintas** (talle y color). Más que eso es venta por mayor: no se hace por la tienda, se trata directo con FAV. En la compra online, hasta **5 unidades** de cada variante. No hay mínimo, ni máximo de monto. **[?]** máximo de unidades por variante en la venta del local | Equipo; confirmado 10/12/2026 |
+| RN-14 | Si una transferencia se confirma cuando la reserva ya venció, la venta no se confirma sola: pasa a *A verificar* y el administrador recibe un aviso. Se aplica lo mismo a un pago de Mercado Pago aprobado con la reserva vencida, y a cualquier pago que llegue con la venta *Vencida* o *Cancelada* (por ejemplo, un pago que se acredita después de que el comprador canceló). | Cliente (transferencia) y equipo (Mercado Pago). **[?]** cómo se resuelve |
 | ~~RN-15~~ | ~~Solo reciben promociones por mail quienes las aceptaron.~~ | Descartada junto con HU-22 |
 | RN-16 | Los envíos se implementan en una etapa posterior. En v1 la entrega se acuerda con el vendedor: el sistema no pide datos de envío, no calcula costos ni se integra con el correo. | Cliente |
 | RN-17 | Las categorías son una lista fija: tops, bodys, remeras, buzos, camperas, jeans, pantalones, polleras, shorts, vestidos, conjuntos, abanicos y accesorios. Cada producto tiene una sola categoría. | Equipo |
 | RN-18 | Medios de pago por canal. **Online:** Mercado Pago o transferencia. **Local:** efectivo, transferencia o Mercado Pago. En el local el cobro ocurre fuera del sistema, que solo registra el medio usado. | Cliente + equipo. **[?]** confirmar con el cliente cómo cobra con Mercado Pago en el local (§12) |
-| RN-19 | La venta online pasa por: *Pendiente de pago → Pagada → Entregada al correo → Entregada*. Los estados son visibles para el comprador. Los pasos posteriores al pago los actualiza el administrador a mano. Otros finales: *Cancelada*, *Vencida* y *A verificar*. | Cliente + equipo |
+| RN-19 | La venta online pasa por: *Pendiente de pago → Pagada → Entregada al correo → Entregada*. Los estados son visibles para el comprador. Los pasos posteriores al pago los actualiza el administrador a mano. Otros estados: *Cancelada* (el comprador cancela sin pago, o Mercado Pago rechaza el pago) y *Vencida* (vence la reserva sin pago), que pasan a *A verificar* si después llega un pago (RN-14); y *A verificar*, que se resuelve a mano. | Cliente + equipo |
 | RN-20 | El comprador solo puede cancelar una compra pendiente de pago. Después del pago, cualquier cambio se gestiona por mail o teléfono. | Cliente |
 | RN-21 | El sistema no gestiona cambios, devoluciones, saldo a favor ni reclamos. La política de cambios y devoluciones del cliente y los datos de contacto se publican como página informativa. | Cliente + equipo. **[?]** datos de contacto |
 | RN-22 | En la venta online el precio lo calcula el servidor al comprar y el comprador no puede modificarlo. En la venta del local el sistema sugiere el monto con la promoción vigente para el medio de pago, y el administrador registra el monto efectivamente cobrado. | Equipo |
@@ -126,11 +128,13 @@ El proyecto tiene un doble objetivo: cumplir el Trabajo Práctico Integrador de 
 
 ## 7. Estados de la venta online
 
-![Estados de la venta online: Comprar lleva a Pendiente de pago (con la reserva de stock activa). Desde ahí, el pago aprobado o la transferencia confirmada lleva a Pagada; el comprador puede cancelar (Cancelada); o vence la reserva sin pago (Vencida). Si se confirma un pago tarde, Vencida pasa a A verificar. Pagada pasa a Entregada al correo cuando el administrador despacha, y después a Entregada.](docs/diagrams/estados.png)
+![Estados de la venta online: Comprar lleva a Pendiente de pago (con la reserva de stock activa). Desde ahí, el pago aprobado o la transferencia confirmada lleva a Pagada; el comprador cancela o Mercado Pago rechaza el pago (Cancelada); o vence la reserva sin pago (Vencida). Si el pago queda registrado pero Inventario responde que la reserva venció, Pendiente pasa a A verificar; si llega un pago con la venta Vencida o Cancelada, también pasa a A verificar. Pagada pasa a Entregada al correo cuando el administrador despacha, y después a Entregada.](docs/diagrams/estados.png)
 
 Fuente editable: [`docs/diagrams/estados.drawio`](docs/diagrams/estados.drawio).
 
 - El vencimiento depende del medio de pago: 20 minutos con Mercado Pago y 48 horas con transferencia (RN-08, RN-09).
+- Pagada exige dos cosas: el pago aprobado (o la transferencia confirmada) y que Inventario confirme la reserva. Hasta entonces la venta sigue *Pendiente de pago*.
+- *Cancelada* y *Vencida* no son del todo finales: un pago que llega tarde las pasa a *A verificar* (RN-14).
 - La resolución de una venta *A verificar* es manual. **[?]** cómo se resuelve (reintegro o reasignación).
 - "Pedido listo" no es un estado aparte: se informa junto con el despacho (HU-20).
 - Las ventas del local se registran directamente y no tienen estados.
@@ -149,9 +153,9 @@ Fuente editable: [`docs/diagrams/estados.drawio`](docs/diagrams/estados.drawio).
 5. Cuando elige talle y color, entonces ve cuántas unidades online hay disponibles.
 
 **HU-02 · Buscar, filtrar y ordenar.** Como comprador quiero buscar y filtrar productos, para encontrar rápido lo que busco. *(RN-02, RN-17)*
-1. Cuando el comprador busca por texto, entonces obtiene los productos publicados cuyo nombre o descripción coinciden.
+1. Cuando el comprador busca por texto, entonces obtiene los productos publicados cuyo nombre, descripción o colores coinciden, con tolerancia a errores de tipeo (ADR-006).
 2. Cuando filtra por categoría, talle, color o rango de precio, entonces solo ve productos que cumplen todos los filtros aplicados.
-3. Cuando ordena por precio (ascendente o descendente) o por novedad, entonces los resultados respetan ese orden.
+3. Cuando ordena por precio (ascendente o descendente), por novedad o por nombre, o por relevancia si buscó por texto, entonces los resultados respetan ese orden. Sin elegir orden, se ordena por relevancia si hay texto y por novedad si no.
 4. Dados más resultados que el tamaño de página, cuando pasa de página, entonces no hay resultados repetidos ni salteados.
 5. Dado un cambio en un producto, cuando pasa el retraso máximo de 10 segundos, entonces la búsqueda lo refleja (ADR-006). El stock no se indexa: se consulta a Inventario al mostrar el resultado.
 
@@ -225,7 +229,7 @@ Fuente editable: [`docs/diagrams/estados.drawio`](docs/diagrams/estados.drawio).
 9. Dado que Inventario no responde, cuando aprieta "Comprar", entonces ve un error claro y no queda ninguna venta a medias.
 
 **HU-12 · Comprar con transferencia.** Como comprador quiero pagar por transferencia y que me aparten la prenda mientras pago. *(RN-09, RN-18 · CU-02)*
-1. Cuando elige transferencia, entonces la reserva dura hasta 48 horas, la venta queda en *Pendiente de pago* y ve los datos para transferir. Faltan alias/cbu del cliente.
+1. Cuando elige transferencia, entonces la reserva dura hasta 48 horas, la venta queda en *Pendiente de pago* y ve los datos para transferir (alias `FAV.ALIAS`, titular `Cielo Stellantis`, provisorios hasta que el cliente dé los reales).
 2. Cuando pasan 48 horas sin confirmación, entonces la reserva se libera y la venta pasa a *Vencida*.
 3. Cuando se crea la venta, entonces el administrador recibe un mail de transferencia pendiente.
 
@@ -269,6 +273,7 @@ Fuente editable: [`docs/diagrams/estados.drawio`](docs/diagrams/estados.drawio).
 2. Las contraseñas se guardan con hash y nunca se devuelven en ninguna respuesta. Una contraseña de menos de 8 caracteres se rechaza (RN-26).
 3. Cuando inicia sesión con datos correctos, entonces recibe un token con vencimiento. Con datos incorrectos recibe un error genérico que no revela si el email existe.
 4. ~~Dado un invitado que compró con un email, cuando después se registra con ese email, entonces ve esas compras.~~ **Descartado** (ADR-001): sin verificación de email, cualquiera podría registrarse con un email ajeno y ver esos pedidos.
+5. Cuando el email no tiene un formato válido (`ana@gmail`), entonces se rechaza, también al comprar como invitado. Si parece mal tipeado (`ana@gmail.cm`), la tienda sugiere la corrección sin bloquear.
 
 **HU-19 · Acceso de administración.** Como administrador quiero que las funciones de administración solo se accedan con el rol de administrador. *(RN-23)*
 1. Dado un usuario con rol comprador, cuando llama a una operación de administración, entonces recibe "no autorizado".
@@ -358,6 +363,7 @@ Fuente editable: [`docs/diagrams/estados.drawio`](docs/diagrams/estados.drawio).
 
 **Flujo alternativo**
 - **a.** El stock físico registrado de una variante es insuficiente: la venta se registra igual, el stock físico queda en negativo y la variante se marca como *stock a corregir* (RN-25). El flujo continúa normalmente.
+- **b.** Inventario no responde: la venta se registra igual y el descuento del stock físico queda pendiente; Ventas lo reintenta hasta que Inventario responda.
 
 ---
 
@@ -420,7 +426,7 @@ Solo un rechazo definitivo del gimnasio devuelve las unidades al stock físico. 
 | Cómo se resuelve una venta *A verificar* (reintegro o reasignación) | RN-14 |
 | Cómo cobra con Mercado Pago en el local (fuera del sistema o desde el sistema) | RN-18 |
 | Datos de contacto (mail y teléfono) | RN-21, HU-24 |
-| Datos para transferir (alias o CBU y titular) | HU-12, HU-26 |
+| Datos para transferir reales (hoy, provisorios: alias `FAV.ALIAS`, titular `Cielo Stellantis`) | HU-12, HU-26 |
 | Mínimo de 8 caracteres en las contraseñas | RN-26 |
 | Avisarle que el filtro de poco stock no entra en v1 y que se reemplaza por la vista de stock por producto | HU-09 |
 | Cuántos productos piensa tener | Dimensionamiento (D13) |
@@ -429,4 +435,4 @@ Solo un rechazo definitivo del gimnasio devuelve las unidades al stock físico. 
 ### Del equipo
 | Tema | Dónde se resuelve |
 |---|---|
-| URL pública y clave del gimnasio, prueba conjunta y cómo se revisa una reposición en conflicto | D9 (ADR-018) |
+| Gimnasio: versión vigente del contrato, resto de la prueba conjunta y cómo se revisa una reposición en conflicto | D9 (ADR-018) |

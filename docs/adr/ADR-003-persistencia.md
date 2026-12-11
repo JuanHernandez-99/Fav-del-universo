@@ -2,12 +2,14 @@
 
 |                             |                                                                                                                                                                                                                     |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Estado**                  | Aceptada (versión inicial) · Entrega 1. Se valida en la Entrega 2.                                                                                                                                                  |
+| **Estado**                  | Aceptada · Entrega 1. Validada en la Entrega 2 (ver "Validación").                                                                                                                                                  |
 | **Fecha**                   | 09/10/2026                                                                                                                                                                                                          |
 | **Decisión de la consigna** | D3 · Persistencia                                                                                                                                                                                                   |
 | **Relacionadas**            | [ADR-001](ADR-001-limites-de-los-servicios.md) (límites y dueños de los datos), [ADR-005](ADR-005-comunicacion.md) (outbox e idempotencia), [ADR-008](ADR-008-contrato-propio.md) (datos de la capacidad publicada) |
 
 > Convenciones: **[?]** pendiente de definir · **[propuesta]** sugerido, sin confirmar.
+
+> **Actualización 09/12/2026:** el estado pasa de "versión inicial" a validada, por la sección "Validación". La tabla de Inventario suma `ajustes`, que faltaba. La alternativa PostgreSQL remitía a un **[?]** que ya no está en la decisión: se eligió MySQL por usar un solo motor relacional y por la experiencia del equipo (último párrafo de la decisión).
 
 > **Actualización 14/10/2026:** la capacidad publicada quedó definida en el [ADR-008](ADR-008-contrato-propio.md): **catálogo y pedidos**, servida por Catálogo y Ventas. Las opciones A y B de la Entrega 1 se descartaron y se quitaron de este ADR. Inventario consume la capacidad de un gimnasio ([ADR-018](ADR-018-consumo-del-gimnasio-contrato-real.md)).
 
@@ -67,7 +69,7 @@ Cada servicio tiene **su propia instancia** de base de datos, en su propio conte
 | **Una base compartida, con esquemas separados**                       | La prohíbe la cátedra (RNF-08). Además, la caída o la carga de la base afectaría a todos los servicios.                                                                                                                               |
 | **Una sola instancia de MySQL con tres bases lógicas**                | Ahorra recursos, pero la caída de la instancia tumba a tres servicios a la vez y rompe el aislamiento de fallas previsto (ARCHITECTURE §8).                                                                                           |
 | **MySQL con GORM** (lo que se usó en clase)                           | Las garantías de ADR-004 dependen de consultas exactas: `UPDATE … WHERE online - reservado >= ?`, `SELECT … FOR UPDATE` e `INSERT … ON DUPLICATE KEY UPDATE`. Con `database/sql` se ve y se prueba exactamente lo que se ejecuta. GORM también permite SQL directo, pero en estos casos se usaría poco lo que aporta. **Costo aceptado:** convertir las filas se escribe a mano. Reemplazarlo ahora obligaría a revisar 68 consultas y sus pruebas de concurrencia. |
-| **PostgreSQL en lugar de MySQL**                                      | Equivalente en garantías para este uso. Ver **[?]** en la decisión.                                                                                                                                                                   |
+| **PostgreSQL en lugar de MySQL**                                      | Equivalente en garantías para este uso. Se eligió MySQL por usar un solo motor relacional y por la experiencia del equipo (ver la decisión).                                                                                                                                                                   |
 | **La caché o el motor de búsqueda como el almacenamiento no relacional** | Son copias derivadas, no la fuente de verdad de ningún servicio. **[?]** Consultado a la cátedra.                                                                                                                                     |
 
 ## Consecuencias
@@ -100,7 +102,7 @@ Cada servicio tiene **su propia instancia** de base de datos, en su propio conte
 | Base propia con credenciales propias              | **Confirmado** (`mysql-inventario`, puerto 3307 en el host para desarrollo).                                                                                 |
 | Esquema versionado                                | **Confirmado:** `sql/001_esquema.sql` y `sql/002_datos_de_ejemplo.sql` (datos de ejemplo solo con `INVENTARIO_DATOS_EJEMPLO=true`).                          |
 | Reglas en la base                                 | **Confirmado:** restricciones `CHECK` sobre las cantidades de `stock`, claves únicas para la idempotencia y para los ítems de una reserva.                   |
-| Tablas de Inventario                              | `stock`, `reservas`, `reserva_items`, `movimientos`, `operaciones`, `reposiciones`, `outbox`.                                                                |
+| Tablas de Inventario                              | `stock`, `reservas`, `reserva_items`, `movimientos`, `ajustes`, `operaciones`, `reposiciones`, `outbox`.                                                                |
 | Test de integración contra la base real           | **Hecho:** pruebas de integración y de concurrencia contra MySQL (ADR-004).                                                                                  |
 
 **Diferencias con lo previsto**

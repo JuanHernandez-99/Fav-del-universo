@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
-  buscarProductosAdmin, consultarStockAdmin, consultarStockEnTandas, detallesDeVariantes, ErrorApi, listarProductosAdmin,
+  consultarStockAdmin, consultarStockEnTandas, detallesDeVariantes, ErrorApi, listarProductosAdmin,
   moverStock, obtenerProductoAdmin, stockACorregir,
 } from '../../api.js';
 import { claveDelPedido, olvidarClave } from '../../compra/compra.js';
@@ -13,32 +13,6 @@ import {
 } from './stock.js';
 
 const talleLegible = (t) => (t === 'U' ? 'Único' : t);
-
-export function Buscar({ token, alElegir }) {
-  const [texto, setTexto] = useState('');
-  const [resultados, setResultados] = useState([]);
-  useEffect(() => {
-    if (texto.trim().length < 2) { setResultados([]); return undefined; }
-    const control = new AbortController();
-    const t = setTimeout(() => buscarProductosAdmin(token, texto.trim(), { signal: control.signal }).then((r) => setResultados(r.items)).catch(() => {}), 300);
-    return () => { clearTimeout(t); control.abort(); };
-  }, [texto, token]);
-  return (
-    <div className="local-buscador">
-      <label className="acceso-campo">
-        <span>Buscar un producto</span>
-        <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Nombre o descripción" />
-      </label>
-      {resultados.length > 0 && (
-        <ul className="promo-resultados">
-          {resultados.map((p) => (
-            <li key={p.productoId}><button type="button" onClick={() => { alElegir(p.productoId); setTexto(''); }}>{p.nombre} <small>· {nombreCategoria(p.categoria)}{!p.publicado && ' · sin publicar'}</small></button></li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 // Un formulario para los tres movimientos. Cada envío lleva su clave de idempotencia: un reintento no se aplica dos veces.
 function Movimiento({ token, filas, inicial, alTerminar, fallo }) {

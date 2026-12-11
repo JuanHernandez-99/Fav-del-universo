@@ -5,6 +5,8 @@ import { useCarrito } from '../carrito/contexto.jsx';
 import { calcularSubtotal, sePuedeComprar } from '../carrito/carrito.js';
 import { useRevision } from '../carrito/useRevision.js';
 import { claveDelPedido, explicarError, guardarVenta, MEDIOS, olvidarClave } from '../compra/compra.js';
+import SugerenciaEmail from '../componentes/SugerenciaEmail.jsx';
+import { sugerirEmail } from '../email.js';
 import { formatearPrecio } from '../dominio.js';
 import { useSesion } from '../sesion/contexto.jsx';
 
@@ -14,6 +16,7 @@ export default function Comprar() {
   const navegar = useNavigate();
   const { revisados, revisando, recargar } = useRevision(items);
   const [email, setEmail] = useState('');
+  const [emailSugerido, setEmailSugerido] = useState(null);
   const [medioPago, setMedioPago] = useState('MERCADO_PAGO');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState(null);
@@ -81,10 +84,14 @@ export default function Comprar() {
                 <label className="acceso-campo">
                   <span>Email</span>
                   <input type="email" name="email" autoComplete="email" required value={email} aria-invalid={Boolean(errorEmail)}
-                    onChange={(e) => setEmail(e.target.value)} />
+                    onChange={(e) => { setEmail(e.target.value); setEmailSugerido(null); }}
+                    onBlur={() => setEmailSugerido(sugerirEmail(email))} />
                   {errorEmail
                     ? <small role="alert">{errorEmail}</small>
-                    : <small className="acceso-ayuda">Sin cuenta, el estado de tu compra te llega por mail.</small>}
+                    : !emailSugerido && <small className="acceso-ayuda">Sin cuenta, el estado de tu compra te llega por mail.</small>}
+                  {emailSugerido && (
+                    <SugerenciaEmail sugerido={emailSugerido} alUsar={(corregido) => { setEmail(corregido); setEmailSugerido(null); setErrorEmail(''); }} />
+                  )}
                 </label>
                 <p className="compra-cuenta">¿Tenés cuenta? <Link to={`/ingresar?volver=${encodeURIComponent('/comprar')}`}>Ingresá</Link> para ver tus compras después.</p>
               </>
