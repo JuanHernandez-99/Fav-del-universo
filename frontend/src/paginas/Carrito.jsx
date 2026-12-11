@@ -4,6 +4,7 @@ import { calcularSubtotal, MAXIMO_UNIDADES, MAXIMO_VARIANTES, sePuedeComprar, su
 import { useRevision } from '../carrito/useRevision.js';
 import { formatearPrecio } from '../dominio.js';
 import FotoPrenda from '../componentes/FotoPrenda.jsx';
+import Signo from '../componentes/Signo.jsx';
 
 const AVISOS = {
   NO_PUBLICADO: 'Esta prenda ya no está en la tienda. Quitala para poder comprar.',
@@ -40,7 +41,7 @@ export default function Carrito() {
           {revisados.map((item) => (
             <li key={item.varianteId} className={`carrito-linea${item.problema && item.problema !== 'SIN_DATOS' ? ' con-problema' : ''}`}>
               <Link to={`/producto/${item.productoId}`} className="carrito-foto" tabIndex={-1} aria-hidden="true">
-                <FotoPrenda foto={item.foto} categoria={item.categoria} color={item.color} nombre="" semilla={item.productoId} />
+                <FotoPrenda foto={item.foto} categoria={item.categoria} color={item.color} nombre="" prenda={item.nombre} semilla={item.productoId} />
               </Link>
               <div className="carrito-datos">
                 <h2><Link to={`/producto/${item.productoId}`}>{item.nombre}</Link></h2>
@@ -54,9 +55,9 @@ export default function Carrito() {
                 {item.precioCambio && !item.problema && <p className="carrito-nota">El precio cambió desde que la agregaste.</p>}
                 <div className="carrito-acciones">
                   <div className="cantidad cantidad-chica">
-                    <button type="button" aria-label={`Quitar una unidad de ${item.nombre}`} disabled={item.cantidad <= 1} onClick={() => cambiarCantidad(item.varianteId, item.cantidad - 1)}>−</button>
+                    <button type="button" aria-label={`Quitar una unidad de ${item.nombre}`} disabled={item.cantidad <= 1} onClick={() => cambiarCantidad(item.varianteId, item.cantidad - 1)}><Signo /></button>
                     <output aria-label="Cantidad">{item.cantidad}</output>
-                    <button type="button" aria-label={`Sumar una unidad de ${item.nombre}`} disabled={item.disponible != null && item.cantidad >= item.disponible} onClick={() => cambiarCantidad(item.varianteId, item.cantidad + 1)}>+</button>
+                    <button type="button" aria-label={`Sumar una unidad de ${item.nombre}`} disabled={item.disponible != null && item.cantidad >= item.disponible} onClick={() => cambiarCantidad(item.varianteId, item.cantidad + 1)}><Signo mas /></button>
                   </div>
                   <button type="button" className="boton-texto" onClick={() => quitar(item.varianteId)}>Quitar</button>
                 </div>

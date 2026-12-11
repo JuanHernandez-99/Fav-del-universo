@@ -64,7 +64,7 @@ El sistema necesita una tienda y un panel web. La tecnología es libre (ARCHITEC
 
 ## Pendientes
 
-- Las fotos reales: sin foto, o si no carga, se muestra una ilustración de la prenda en el color elegido (dos por categoría).
+- Las fotos reales: sin foto, o si no carga, se muestra una ilustración de la prenda en el color elegido, según la categoría y el nombre.
 
 ## Validación
 
