@@ -127,16 +127,16 @@ Cómo probar Inventario: [`services/inventario/README.md`](services/inventario/R
 | Punta a punta | `gateway/pruebas/tienda.mjs`, `errores.mjs` | Con el sistema levantado |
 | Carga | `loadtest/` (k6) | Resultados en [ADR-013](docs/adr/ADR-013-capacidad-y-costos.md) |
 
-**Cobertura de los unitarios.** Objetivo: **70 %** en los paquetes con reglas de negocio (dominio y aplicación). Medida el 10/12/2026 con `go test -cover ./...`, sin las dependencias de integración:
+**Cobertura de los unitarios.** Objetivo: **70 %** en los paquetes con reglas de negocio (dominio y aplicación). Medida el 11/12/2026 con `go test -cover ./...`, sin las dependencias de integración:
 
 | Servicio | Paquete | Cobertura |
 |---|---|---|
 | Ventas | `dominio` · `aplicacion` | 80,4 % · 80,5 % |
-| Inventario | `dominio` · `aplicacion` | 66,2 % · 68,5 % |
-| Catálogo | `service` · `modelo` | 66,5 % · 43,5 % |
+| Inventario | `dominio` · `aplicacion` | 97,8 % · 90,3 % |
+| Catálogo | `service` · `modelo` | 89,7 % · 100 % |
 | Usuarios | `service` | 90,5 % |
 
-Inventario y Catálogo todavía no llegan al objetivo. Los adaptadores de base de datos dan 0 % en esa medición porque sus tests son de integración y se saltean sin la base.
+Todos superan el objetivo. Los adaptadores de base de datos dan 0 % en esa medición porque sus tests son de integración y se saltean sin la base.
 
 ## Ramas e integración
 

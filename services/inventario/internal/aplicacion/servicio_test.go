@@ -38,6 +38,11 @@ type repoFalso struct {
 	cantidadesPorEstado map[dominio.EstadoReposicion]int
 	pendienteMasAntigua time.Time
 	escrituras          int
+
+	transferencia dominio.Transferencia // la última recibida
+	descuento     dominio.DescuentoFisico
+	eventos       []dominio.Evento // outbox sin publicar
+	errBase       error            // rechazo o falla de la base al escribir
 }
 
 func nuevoRepo() *repoFalso {
