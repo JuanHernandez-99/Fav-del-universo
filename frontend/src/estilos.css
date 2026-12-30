@@ -272,19 +272,27 @@ button:disabled { cursor: not-allowed; }
 .enlace-cuenta[aria-current='page'] { text-decoration: underline; text-underline-offset: 3px; }
 .cuenta-email { max-width: 13rem; overflow: hidden; color: var(--tinta-suave); text-overflow: ellipsis; white-space: nowrap; }
 
-.acceso { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: calc(100vh - 4.6rem); }
-.acceso-lateral { position: relative; display: flex; flex-direction: column; gap: 2rem; overflow: hidden; padding: clamp(2rem, 5vw, 4rem); background: var(--noche); color: #fff; }
-.acceso-lateral p { position: relative; max-width: 11ch; font-size: clamp(2.4rem, 4.2vw, 3.8rem); font-weight: 800; line-height: 1.02; letter-spacing: -.03em; }
-.acceso-lateral em { font-style: normal; }
-/* En el flujo, arriba del título: el margen automático lo centra en el espacio libre y empuja el título abajo, sin pisarlo. */
-.acceso-astro { position: relative; flex: none; width: min(75%, 340px); margin: auto; fill: none; stroke: var(--crema-logo); stroke-width: 1.2; }
-.astro-planeta { fill: var(--noche-suave); }
-.astro-luna { fill: var(--crema-logo); stroke: none; transform-origin: 42px 262px; offset-path: path('M 28.3 276.5 A 188 46 -24 1 1 371.7 123.5 A 188 46 -24 1 1 28.3 276.5'); offset-rotate: 0deg; }
-.astro-luna-detras { animation: orbita 24s linear infinite, luna-detras 24s step-end infinite; }
-.astro-luna-delante { animation: orbita 24s linear infinite, luna-delante 24s step-end infinite; }
-.acceso-formulario { display: flex; flex-direction: column; justify-content: center; width: min(100%, 27rem); margin: auto; padding: 2.5rem var(--margen); }
-.acceso-formulario h1 { font-size: clamp(2rem, 3vw, 2.6rem); }
-.acceso-bajada { margin: .7rem 0 1.6rem; color: var(--tinta-suave); }
+html:has(.acceso[open]) { overflow: hidden; }
+.acceso {
+  --radio: 0px;
+  width: min(26rem, 100% - 2rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: #fffaf5;
+  color: var(--noche);
+  overscroll-behavior: contain;
+}
+.acceso::backdrop { background: rgb(15 27 31 / 48%); }
+.acceso-formulario { padding: 2rem clamp(1.25rem, 5vw, 2.25rem); }
+.acceso-cerrar { position: absolute; top: .4rem; right: .4rem; width: 2.75rem; height: 2.75rem; border: 0; background: none; font-size: 1.8rem; line-height: 1; }
+.acceso-cerrar:hover { background: var(--crema-logo); }
+.acceso-marca { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-bottom: 1.25rem; font-weight: 700; line-height: 1; }
+.acceso-marca img { height: 3.6rem; }
+.acceso-marca strong { display: block; font-size: 2rem; font-weight: 800; }
+.acceso-formulario h2 { text-align: center; font-size: clamp(1.65rem, 6vw, 2rem); }
+.acceso-bajada { margin: .35rem 0 1.4rem; color: var(--tinta-suave); text-align: center; }
 .acceso-error { margin-bottom: 1.1rem; padding: .7rem .9rem; background: #fcebea; border: 1px solid #eebcb9; border-radius: var(--radio); font-size: .9rem; color: var(--coral-oscuro); }
 .acceso-campo { display: block; margin-bottom: 1.1rem; }
 .acceso-campo > span { display: block; margin-bottom: .3rem; font-size: .84rem; font-weight: 600; }
@@ -299,7 +307,7 @@ button:disabled { cursor: not-allowed; }
 .acceso-contrasena button { position: absolute; right: .85rem; top: 50%; transform: translateY(-50%); }
 .acceso-formulario .boton { margin-top: .4rem; }
 .acceso-cambiar { margin-top: 1.2rem; font-size: .9rem; text-align: center; color: var(--tinta-suave); }
-.acceso-cambiar a { font-weight: 600; color: var(--tinta); text-underline-offset: 3px; }
+.acceso-cambiar button { font-weight: 600; color: var(--tinta); text-underline-offset: 3px; }
 
 /* ---------- Compra ---------- */
 .compra-formulario { display: flex; flex-direction: column; gap: 2rem; }
@@ -573,9 +581,6 @@ a.panel-fila:hover { background: var(--papel); }
   .filtros-campos { display: none; margin-top: .9rem; }
   .filtros-campos.abiertos { display: flex; }
   .filtros-titulo { display: none; }
-  .acceso { grid-template-columns: 1fr; min-height: 0; }
-  .acceso-lateral { display: none; }
-  .acceso-formulario { padding-block: 3rem 4rem; }
   .cuenta-email { display: none; }
   .ficha-datos, .carrito-resumen { position: static; }
   .carrito-columnas, .resultado { grid-template-columns: 1fr; }
@@ -631,7 +636,7 @@ a.panel-fila:hover { background: var(--papel); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
-  .orbita-luna, .astro-luna { animation: none; }
+  .orbita-luna { animation: none; }
   .orbita-luna-detras { display: none; }
 }
 details.promo-grupo summary { list-style: none; cursor: pointer; }

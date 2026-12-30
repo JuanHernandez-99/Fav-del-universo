@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { comprar } from '../api.js';
 import { useCarrito } from '../carrito/contexto.jsx';
 import { calcularSubtotal, sePuedeComprar } from '../carrito/carrito.js';
@@ -13,6 +13,7 @@ import { useSesion } from '../sesion/contexto.jsx';
 export default function Comprar() {
   const { items, vaciar } = useCarrito();
   const { sesion, cerrar } = useSesion();
+  const fondo = useLocation();
   const navegar = useNavigate();
   const { revisados, revisando, recargar } = useRevision(items);
   const [email, setEmail] = useState('');
@@ -93,7 +94,7 @@ export default function Comprar() {
                     <SugerenciaEmail sugerido={emailSugerido} alUsar={(corregido) => { setEmail(corregido); setEmailSugerido(null); setErrorEmail(''); }} />
                   )}
                 </label>
-                <p className="compra-cuenta">¿Tenés cuenta? <Link to={`/ingresar?volver=${encodeURIComponent('/comprar')}`}>Ingresá</Link> para ver tus compras después.</p>
+                <p className="compra-cuenta">¿Tenés cuenta? <Link to="/ingresar" state={{ fondo }} aria-haspopup="dialog">Ingresá</Link> para ver tus compras después.</p>
               </>
             )}
           </section>

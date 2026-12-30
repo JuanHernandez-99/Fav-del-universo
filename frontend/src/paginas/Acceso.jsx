@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import SugerenciaEmail from '../componentes/SugerenciaEmail.jsx';
 import { sugerirEmail } from '../email.js';
 import { useSesion } from '../sesion/contexto.jsx';
@@ -8,8 +8,8 @@ import { rutaDeVuelta } from '../sesion/sesion.js';
 const LARGO_MINIMO = 8; // RN-26
 
 const TEXTOS = {
-  ingresar: { titulo: 'Hola de nuevo', bajada: 'Ingresá para comprar con tu cuenta y ver tus compras.', boton: 'Ingresar', ocupado: 'Ingresando…' },
-  registrar: { titulo: 'Creá tu cuenta', bajada: 'Con una cuenta podés ver tus compras y su estado. También podés comprar sin cuenta.', boton: 'Crear cuenta', ocupado: 'Creando tu cuenta…' },
+  ingresar: { titulo: 'Hola de nuevo', bajada: 'Ingresá para ver tus compras.', boton: 'Ingresar', ocupado: 'Ingresando…' },
+  registrar: { titulo: 'Creá tu cuenta', bajada: 'Seguí tus pedidos desde un solo lugar.', boton: 'Crear cuenta', ocupado: 'Creando tu cuenta…' },
 };
 
 function mensajeDeError(error) {
@@ -26,8 +26,18 @@ export default function Acceso({ modo }) {
   const { sesion, ingresar, registrar } = useSesion();
   const navegar = useNavigate();
   const [parametros] = useSearchParams();
-  const volver = rutaDeVuelta(parametros.get('volver'));
-  const consulta = parametros.get('volver') ? `?volver=${encodeURIComponent(volver)}` : '';
+  const { state, search } = useLocation();
+  const volver = state?.fondo ?? rutaDeVuelta(parametros.get('volver'));
+  const dialogo = useRef(null);
+  const campoEmail = useRef(null);
+
+  useLayoutEffect(() => {
+    const ventana = dialogo.current;
+    if (!ventana) return;
+    ventana.showModal();
+    campoEmail.current.focus();
+    return () => ventana.close();
+  }, []);
 
   const [email, setEmail] = useState('');
   const [emailSugerido, setEmailSugerido] = useState(null);
@@ -37,11 +47,26 @@ export default function Acceso({ modo }) {
   const [error, setError] = useState('');
   const [errorCampo, setErrorCampo] = useState({});
 
-  // Evita mostrar el formulario a quien ya ingresó, salvo mientras se envía (la navegación la hace enviar).
   if (sesion && !enviando) return <Navigate to={volver} replace />;
 
   const textos = TEXTOS[modo];
   const esRegistro = modo === 'registrar';
+
+  const cerrar = () => {
+    if (enviando) return;
+    if (state?.fondo) navegar(-1);
+    else navegar('/', { replace: true });
+  };
+
+  const cambiarModo = () => {
+    setContrasena('');
+    setVerContrasena(false);
+    setEmailSugerido(null);
+    setError('');
+    setErrorCampo({});
+    campoEmail.current.focus();
+    navegar((esRegistro ? '/ingresar' : '/registrarme') + search, { replace: true, state });
+  };
 
   const enviar = async (e) => {
     e.preventDefault();
@@ -54,7 +79,10 @@ export default function Acceso({ modo }) {
     setEnviando(true);
     try {
       await (esRegistro ? registrar : ingresar)(email.trim(), contrasena);
-      navegar(volver, { replace: true });
+      // El navegador puede haber cerrado el diálogo con Atrás durante el envío.
+      if (!dialogo.current) return;
+      if (state?.fondo) navegar(-1);
+      else navegar(volver, { replace: true });
     } catch (falla) {
       const campos = Object.fromEntries((falla.errores ?? []).map((c) => [c.campo, c.mensaje]));
       setErrorCampo(campos);
@@ -64,35 +92,23 @@ export default function Acceso({ modo }) {
   };
 
   return (
-    <div className="acceso">
-      <aside className="acceso-lateral" aria-hidden="true">
-        <div className="portada-estrellas" />
-        {/* Mismo Saturno que la portada (ver Tienda.jsx), recortado arriba y abajo para que no ocupe lugar vacío. */}
-        <svg className="acceso-astro" viewBox="0 80 400 240">
-          <mask id="acceso-detras" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400">
-            <rect width="400" height="400" fill="#fff" stroke="none" />
-            <circle cx="200" cy="200" r="104" fill="#000" stroke="none" />
-          </mask>
-          <g mask="url(#acceso-detras)">
-            <path d="M 12 200 A 188 46 0 0 1 388 200" transform="rotate(-24 200 200)" />
-            <circle className="astro-luna astro-luna-detras" cx="42" cy="262" r="9" />
-          </g>
-          <circle className="astro-planeta" cx="200" cy="200" r="104" />
-          <path d="M 388 200 A 188 46 0 0 1 12 200" transform="rotate(-24 200 200)" />
-          <circle className="astro-luna astro-luna-delante" cx="42" cy="262" r="9" />
-        </svg>
-        <p>Ropa con <em>órbita</em> propia.</p>
-      </aside>
-
+    <dialog ref={dialogo} className="acceso" aria-labelledby="acceso-titulo"
+      onCancel={(e) => { e.preventDefault(); cerrar(); }}
+      onClick={(e) => { if (e.target === e.currentTarget) cerrar(); }}>
       <form className="acceso-formulario" onSubmit={enviar} noValidate>
-        <h1>{textos.titulo}</h1>
+        <button type="button" className="acceso-cerrar" aria-label="Cerrar" onClick={cerrar} disabled={enviando}>×</button>
+        <div className="acceso-marca">
+          <img src="/logo.svg" alt="" />
+          <span><strong>FAV</strong>del universo</span>
+        </div>
+        <h2 id="acceso-titulo">{textos.titulo}</h2>
         <p className="acceso-bajada">{textos.bajada}</p>
 
         {error && <p className="acceso-error" role="alert">{error}</p>}
 
         <label className="acceso-campo">
           <span>Email</span>
-          <input type="email" name="email" autoComplete="email" required autoFocus value={email}
+          <input ref={campoEmail} type="email" name="email" autoComplete="email" required value={email}
             aria-invalid={Boolean(errorCampo.email)}
             onChange={(e) => { setEmail(e.target.value); setEmailSugerido(null); }}
             onBlur={() => esRegistro && setEmailSugerido(sugerirEmail(email))} />
@@ -122,11 +138,12 @@ export default function Acceso({ modo }) {
         </button>
 
         <p className="acceso-cambiar">
-          {esRegistro
-            ? <>¿Ya tenés cuenta? <Link to={`/ingresar${consulta}`}>Ingresá</Link></>
-            : <>¿Todavía no tenés cuenta? <Link to={`/registrarme${consulta}`}>Creá una</Link></>}
+          {esRegistro ? '¿Ya tenés cuenta?' : '¿Primera vez en FAV?'}{' '}
+          <button type="button" className="boton-texto" disabled={enviando} onClick={cambiarModo}>
+            {esRegistro ? 'Ingresá' : 'Creá tu cuenta'}
+          </button>
         </p>
       </form>
-    </div>
+    </dialog>
   );
 }

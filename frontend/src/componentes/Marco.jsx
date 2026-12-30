@@ -28,16 +28,10 @@ function Buscador() {
   );
 }
 
-// Fuera de esas páginas, ingresar vuelve a donde estaba el comprador.
-function enlaceIngresar(pathname, search) {
-  if (pathname === '/' && !search) return '/ingresar';
-  if (pathname === '/ingresar' || pathname === '/registrarme') return `/ingresar${search}`;
-  return `/ingresar?volver=${encodeURIComponent(pathname + search)}`;
-}
-
-function Cuenta({ pathname, search }) {
+function Cuenta() {
+  const fondo = useLocation();
   const { sesion, cerrar } = useSesion();
-  if (!sesion) return <Link to={enlaceIngresar(pathname, search)} className="enlace-cuenta">Ingresar</Link>;
+  if (!sesion) return <Link to="/ingresar" state={{ fondo }} aria-haspopup="dialog" className="enlace-cuenta">Ingresar</Link>;
   return (
     <div className="cuenta">
       {sesion.rol === ROL_ADMINISTRADOR
@@ -74,7 +68,7 @@ export default function Marco() {
           <MenuCategorias />
           <Buscador />
           <nav className="navegacion" aria-label="Principal">
-            <Cuenta pathname={pathname} search={search} />
+            <Cuenta />
             <NavLink to="/carrito" className="enlace-carrito" aria-label={`Carrito, ${unidades} ${unidades === 1 ? 'prenda' : 'prendas'}`}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1.200 12H4.800L6 8Z" /><path d="M9 10V6.500a3 3 0 0 1 6 0V10" /></svg>
               <span>Carrito</span>
